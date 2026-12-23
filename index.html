@@ -14,66 +14,112 @@
     text-size-adjust:100%;-webkit-text-size-adjust:100%}
   #stage{position:fixed;inset:0}
   canvas#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  video#cam{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
-  #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;
-    display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 14px;z-index:5}
-  #status{font-size:15px;font-weight:700;line-height:1.35;text-align:center;
-    background:rgba(10,4,24,.55);border:1px solid rgba(216,140,255,.35);border-radius:999px;
-    padding:7px 16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    text-shadow:0 1px 6px rgba(0,0,0,.7);max-width:94vw}
+  video#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  video#cam.mirror{transform:scaleX(-1)}
+
+  /* ---------- top HUD ---------- */
+  #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;z-index:5;
+    display:flex;flex-direction:column;align-items:center;gap:7px;padding:0 14px;pointer-events:none;
+    opacity:0;transform:translateY(-6px);transition:opacity .45s,transform .45s}
+  #hud.show{opacity:1;transform:none}
+  #status{font-size:14px;font-weight:700;line-height:1.4;text-align:center;max-width:94vw;
+    padding:7px 16px;border-radius:999px;color:#fff;
+    background:rgba(12,5,28,.58);border:1px solid rgba(216,140,255,.38);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 6px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
   #steps{display:flex;gap:6px}
-  .step{font-size:12px;font-weight:700;line-height:1.3;padding:5px 11px;border-radius:999px;
-    background:rgba(10,4,24,.45);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.75);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:all .25s}
-  .step.on{background:rgba(168,38,255,.85);border-color:#e9b8ff;color:#fff;box-shadow:0 0 16px rgba(192,38,255,.75)}
-  .step.done{background:rgba(124,58,237,.55);color:#f3e8ff;border-color:rgba(216,140,255,.5)}
-  #chargeWrap{width:min(300px,72vw);height:8px;border-radius:99px;background:rgba(255,255,255,.16);
-    border:1px solid rgba(255,255,255,.25);overflow:hidden;opacity:0;transition:opacity .3s}
+  .step{font-size:11.5px;font-weight:700;line-height:1.35;padding:4px 11px;border-radius:999px;
+    background:rgba(12,5,28,.5);border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.72);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:all .25s}
+  .step.on{background:linear-gradient(135deg,#9333ea,#c026ff);border-color:#e9b8ff;color:#fff;
+    box-shadow:0 0 16px rgba(192,38,255,.8)}
+  .step.done{background:rgba(124,58,237,.5);color:#f3e8ff;border-color:rgba(216,140,255,.45)}
+  #chargeWrap{width:min(260px,66vw);height:7px;border-radius:99px;overflow:hidden;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+    opacity:0;transition:opacity .3s}
   #chargeWrap.show{opacity:1}
   #chargeBar{height:100%;width:0%;border-radius:99px;
     background:linear-gradient(90deg,#7c3aed,#c026ff,#f0abfc);box-shadow:0 0 12px #c026ff}
+
+  /* ---------- start screen ---------- */
   #start{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;
-    justify-content:flex-end;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 34px);
-    background:linear-gradient(180deg,rgba(5,2,12,.18) 40%,rgba(5,2,12,.88) 82%)}
+    justify-content:flex-end;padding:0 20px calc(env(safe-area-inset-bottom,0px) + 28px);
+    background:linear-gradient(180deg,rgba(5,2,12,.05) 34%,rgba(5,2,12,.72) 68%,rgba(5,2,12,.94) 100%)}
   #start.hide{display:none}
-  #start h1{font-size:34px;font-weight:800;line-height:1.25;text-align:center;
-    text-shadow:0 0 26px rgba(192,38,255,.9),0 2px 10px rgba(0,0,0,.8)}
-  #start h1 .en{display:block;font-size:13px;font-weight:700;letter-spacing:4px;color:#e9b8ff;margin-top:4px}
-  #start p{margin:12px 0 20px;font-size:15px;line-height:1.65;text-align:center;color:#f3e8ff;
-    text-shadow:0 1px 8px rgba(0,0,0,.9);max-width:360px}
-  .bigbtn{width:min(340px,88vw);border:none;cursor:pointer;border-radius:16px;padding:16px 20px;
+  .badge{font-size:11px;font-weight:800;letter-spacing:3px;color:#e9b8ff;
+    padding:5px 13px;border-radius:999px;border:1px solid rgba(216,140,255,.5);
+    background:rgba(88,28,135,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #start h1{margin-top:12px;font-size:36px;font-weight:800;line-height:1.22;text-align:center;
+    text-shadow:0 0 30px rgba(192,38,255,.95),0 2px 12px rgba(0,0,0,.85)}
+  #start p{margin:10px 0 16px;font-size:14.5px;line-height:1.65;text-align:center;color:#efe6ff;
+    text-shadow:0 1px 8px rgba(0,0,0,.9);max-width:370px}
+  .cards{display:flex;gap:8px;width:min(380px,92vw);margin-bottom:18px}
+  .card{flex:1;text-align:center;padding:12px 6px 10px;border-radius:16px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(216,140,255,.32);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+  .card .num{font-size:21px;font-weight:800;line-height:1.25;
+    background:linear-gradient(135deg,#f0abfc,#a855f7);-webkit-background-clip:text;
+    background-clip:text;-webkit-text-fill-color:transparent}
+  .card .lbl{margin-top:3px;font-size:11.5px;font-weight:700;line-height:1.45;color:#f3e8ff}
+  .bigbtn{width:min(380px,92vw);border:none;cursor:pointer;border-radius:17px;padding:16px 20px;
     font-family:inherit;font-size:17px;font-weight:800;line-height:1.35;color:#fff;
-    background:linear-gradient(135deg,#7c3aed,#c026ff);box-shadow:0 8px 32px rgba(192,38,255,.55)}
+    background:linear-gradient(135deg,#7c3aed,#c026ff 60%,#e879f9);
+    box-shadow:0 10px 36px rgba(192,38,255,.6),inset 0 1px 0 rgba(255,255,255,.35)}
   .bigbtn:active{transform:scale(.98)}
-  .ghostbtn{margin-top:10px;width:min(340px,88vw);cursor:pointer;border-radius:16px;padding:13px 20px;
+  .ghostbtn{margin-top:10px;width:min(380px,92vw);cursor:pointer;border-radius:17px;padding:13px 20px;
     font-family:inherit;font-size:15px;font-weight:700;line-height:1.35;color:#f3e8ff;
     background:rgba(255,255,255,.08);border:1px solid rgba(216,140,255,.45);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
   .ghostbtn:active{transform:scale(.98)}
-  #startNote{margin-top:14px;font-size:12px;line-height:1.55;color:rgba(255,255,255,.65);text-align:center;max-width:340px}
-  #controls{position:absolute;left:0;right:0;z-index:6;
-    bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
-    display:none;flex-direction:column;align-items:center;gap:10px;padding:0 12px}
+  #startNote{margin-top:13px;font-size:11.5px;line-height:1.55;color:rgba(255,255,255,.62);
+    text-align:center;max-width:350px}
+
+  /* ---------- bottom control panel ---------- */
+  #controls{position:absolute;left:50%;transform:translateX(-50%);z-index:6;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
+    width:min(430px,calc(100vw - 16px));
+    display:none;flex-direction:column;gap:10px;padding:11px;
+    border-radius:24px;background:rgba(14,6,32,.62);
+    border:1px solid rgba(216,140,255,.30);
+    backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);
+    box-shadow:0 18px 48px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
   #controls.show{display:flex}
-  .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
-  .cbtn{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;
-    background:rgba(10,4,24,.58);color:#fff;font-family:inherit;font-size:13px;font-weight:700;
-    line-height:1.35;padding:9px 15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-  .cbtn:active{transform:scale(.96)}
-  .cbtn.recording{background:rgba(190,18,60,.85);border-color:#fda4af}
-  .dot{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.35);padding:0;flex:none}
-  .dot.sel{border-color:#fff;transform:scale(1.18);box-shadow:0 0 14px rgba(255,255,255,.55)}
+  .seg{display:flex;gap:4px;padding:4px;border-radius:15px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.09)}
+  .seg button{flex:1;cursor:pointer;border:none;border-radius:11px;padding:9px 2px;
+    font-family:inherit;font-size:13px;font-weight:800;line-height:1.35;
+    background:transparent;color:rgba(255,255,255,.72);transition:all .22s}
+  .seg button.sel{background:linear-gradient(135deg,#7c3aed,#c026ff);color:#fff;
+    box-shadow:0 4px 16px rgba(192,38,255,.55)}
   #demoBar{display:none}
   #demoBar.show{display:flex}
-  .dbtn{cursor:pointer;border:1px solid rgba(216,140,255,.5);border-radius:12px;
-    background:rgba(30,10,55,.72);color:#f3e8ff;font-family:inherit;font-size:14px;font-weight:800;
-    line-height:1.35;padding:11px 16px}
-  .dbtn.sel{background:rgba(168,38,255,.9);color:#fff;border-color:#e9b8ff}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .dots{display:flex;gap:7px;align-items:center;padding-left:2px}
+  .dot{width:23px;height:23px;border-radius:50%;cursor:pointer;padding:0;flex:none;
+    border:2px solid rgba(255,255,255,.32);transition:all .2s;
+    box-shadow:inset 0 2px 5px rgba(255,255,255,.45),0 3px 10px rgba(0,0,0,.4)}
+  .dot.sel{border-color:#fff;transform:scale(1.2);box-shadow:0 0 15px rgba(255,255,255,.6)}
+  .actions{display:flex;gap:6px}
+  .cbtn{display:flex;align-items:center;gap:6px;cursor:pointer;
+    border:1px solid rgba(255,255,255,.20);border-radius:999px;
+    background:rgba(255,255,255,.08);color:#fff;font-family:inherit;
+    font-size:12px;font-weight:700;line-height:1.35;padding:7px 10px;transition:all .2s}
+  .cbtn svg{width:14px;height:14px;flex:none}
+  .cbtn:active{transform:scale(.95)}
+  .cbtn.recording{background:rgba(190,18,60,.88);border-color:#fda4af}
   #toast{position:absolute;left:50%;transform:translateX(-50%);z-index:9;
-    bottom:calc(env(safe-area-inset-bottom,0px) + 118px);max-width:90vw;text-align:center;
-    background:rgba(10,4,24,.85);border:1px solid rgba(216,140,255,.5);border-radius:14px;
-    padding:11px 16px;font-size:14px;font-weight:700;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .3s}
+    bottom:calc(env(safe-area-inset-bottom,0px) + 176px);max-width:90vw;text-align:center;
+    background:rgba(12,5,28,.88);border:1px solid rgba(216,140,255,.5);border-radius:14px;
+    padding:11px 16px;font-size:13.5px;font-weight:700;line-height:1.5;opacity:0;pointer-events:none;
+    transition:opacity .3s;box-shadow:0 12px 32px rgba(0,0,0,.45)}
   #toast.show{opacity:1}
+  @media (max-height:680px){
+    #start h1{font-size:29px}
+    #start p{font-size:13.5px;margin:8px 0 12px}
+    .cards{margin-bottom:13px}
+    .card{padding:9px 5px 8px}
+  }
 </style>
 </head>
 <body>
@@ -90,29 +136,42 @@
     <div id="chargeWrap"><div id="chargeBar"></div></div>
   </div>
   <div id="start">
-    <h1>Donghua လက်ဟန်<span class="en">MAGIC CIRCLE</span></h1>
-    <p>ကင်မရာဖွင့်ပြီး လက်ညှိုးတစ်ချောင်း ထောင်ပါ။ ပြီးရင် လက်နှစ်ချောင်း ထောင်လိုက်ရင် အနီရောင်နဲ့ အပြာရောင် စွမ်းအားတွေ ပေါင်းပြီး donghua ထဲကလို magic circle ကြီး ထွက်လာမယ်။ လက်ဖြန့်လိုက်ရင် ပေါက်ကွဲမယ်။</p>
-    <button class="bigbtn" id="btnCam">ကင်မရာ ဖွင့်မယ်</button>
+    <div class="badge">MAGIC CIRCLE · V2</div>
+    <h1>Donghua လက်ဟန်</h1>
+    <p>ကင်မရာဖွင့်ပြီး လက်ညှိုးတစ်ချောင်း ထောင်ပါ။ ပြီးရင် လက်နှစ်ချောင်း ထောင်လိုက်ရင် အနီရောင်နဲ့ အပြာရောင် စွမ်းအားတွေ ပေါင်းပြီး donghua ထဲကလို magic circle ကြီး ထွက်လာမယ်။ အားစုလာရင် နဂါး ပတ်ပျံလာပြီး ဓားစက်ဝိုင်းပါ ပေါ်လာမယ်။ လက်ဖြန့်လိုက်ရင် အကြီးစား ပေါက်ကွဲမယ်။</p>
+    <div class="cards">
+      <div class="card"><div class="num">၁ ချောင်း</div><div class="lbl">အလင်းလုံး<br>ထွက်မယ်</div></div>
+      <div class="card"><div class="num">၂ ချောင်း</div><div class="lbl">နဂါးနဲ့ ဓား<br>ပေါ်လာမယ်</div></div>
+      <div class="card"><div class="num">လက်ဖြန့်</div><div class="lbl">အကြီးစား<br>ပေါက်ကွဲမယ်</div></div>
+    </div>
+    <button class="bigbtn" id="btnCam">ရှေ့ကင်မရာ ဖွင့်မယ်</button>
     <button class="ghostbtn" id="btnDemo">ကင်မရာမပါဘဲ အရင်စမ်းမယ်</button>
     <div id="startNote">ကင်မရာ ပုံရိပ်က ဖုန်းထဲမှာပဲ အလုပ်လုပ်တယ်၊ ဘယ်ကိုမှ မပို့ဘူး။</div>
   </div>
   <div id="controls">
-    <div class="row" id="demoBar">
+    <div class="seg" id="modeBar">
+      <button class="mbtn sel" data-mode="all">အကုန်</button>
+      <button class="mbtn" data-mode="circle">စက်ဝိုင်း</button>
+      <button class="mbtn" data-mode="dragon">နဂါး</button>
+      <button class="mbtn" data-mode="sword">ဓား</button>
+    </div>
+    <div class="seg" id="demoBar">
       <button class="dbtn" data-g="one">၁ ချောင်း</button>
       <button class="dbtn" data-g="two">၂ ချောင်း</button>
       <button class="dbtn" data-g="open">လက်ဖြန့်</button>
     </div>
     <div class="row">
-      <button class="dot sel" data-theme="purple" style="background:radial-gradient(circle at 35% 35%,#f0abfc,#a21caf)" aria-label="ခရမ်းရောင်"></button>
-      <button class="dot" data-theme="gold" style="background:radial-gradient(circle at 35% 35%,#fde68a,#d97706)" aria-label="ရွှေရောင်"></button>
-      <button class="dot" data-theme="cyan" style="background:radial-gradient(circle at 35% 35%,#a5f3fc,#0284c7)" aria-label="အပြာရောင်"></button>
-      <button class="dot" data-theme="red" style="background:radial-gradient(circle at 35% 35%,#fca5a5,#b91c1c)" aria-label="အနီရောင်"></button>
-    </div>
-    <div class="row">
-      <button class="cbtn" id="btnPhoto">ဓာတ်ပုံ ရိုက်မယ်</button>
-      <button class="cbtn" id="btnRec">Video မှတ်မယ်</button>
-      <button class="cbtn" id="btnFlip">ကင်မရာ လှည့်မယ်</button>
-      <button class="cbtn" id="btnSound">အသံ ဖွင့်</button>
+      <div class="dots">
+        <button class="dot sel" data-theme="purple" style="background:radial-gradient(circle at 35% 35%,#f0abfc,#a21caf)" aria-label="ခရမ်းရောင်"></button>
+        <button class="dot" data-theme="gold" style="background:radial-gradient(circle at 35% 35%,#fde68a,#d97706)" aria-label="ရွှေရောင်"></button>
+        <button class="dot" data-theme="cyan" style="background:radial-gradient(circle at 35% 35%,#a5f3fc,#0284c7)" aria-label="အပြာရောင်"></button>
+        <button class="dot" data-theme="red" style="background:radial-gradient(circle at 35% 35%,#fca5a5,#b91c1c)" aria-label="အနီရောင်"></button>
+      </div>
+      <div class="actions">
+        <button class="cbtn" id="btnPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>ဓာတ်ပုံ</button>
+        <button class="cbtn" id="btnRec"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg><span id="recLbl">Video</span></button>
+        <button class="cbtn" id="btnSound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg><span id="sndLbl">အသံ</span></button>
+      </div>
     </div>
   </div>
   <div id="toast"></div>
@@ -130,10 +189,11 @@ const chargeBar = document.getElementById('chargeBar');
 const toastEl = document.getElementById('toast');
 let W = 0, H = 0, DPR = 1;
 function resize(){
-  DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+  DPR = Math.min(window.devicePixelRatio || 1, 2.25);
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 }
 window.addEventListener('resize', resize); resize();
 const THEMES = {
@@ -156,6 +216,8 @@ let facing = 'user', stream = null, hands = null, detecting = false;
 let demoGesture = 'two';
 let pointer = { x: innerWidth/2, y: innerHeight*0.55 };
 let soundOn = true, audioCtx = null;
+let effectMode = 'all';           // all | circle | dragon | sword
+let arcs = [], pulses = [], streaks = [], shake = 0, pulseTimer = 0;
 let startTime = performance.now();
 function toast(msg, ms){
   toastEl.textContent = msg; toastEl.classList.add('show');
@@ -237,6 +299,10 @@ function doRelease(){
   spawn(center.x, center.y, Math.round(90*power),  { speed:300*power, life:1.5,  size:3.8, color:theme.main, grav:40 });
   spawn(center.x, center.y, 50, { speed:150, life:1.8, size:2.2, color:'#ffffff' });
   sndBurst(power);
+  shake = 6 + power*7;
+  for(let i=0;i<14;i++)
+    streaks.push({ a:(i/14)*Math.PI*2 + Math.random()*0.25, d:20, sp:620*power*(0.7+Math.random()*0.6),
+      x:center.x, y:center.y, life:0, max:0.85 });
   merged = false; charge = 0; twoTimer = 0; mergeAnim = 0;
 }
 function resetMagic(){ merged = false; charge = 0; twoTimer = 0; mergeAnim = 0; }
@@ -295,7 +361,30 @@ function updateMagic(dt, now){
     twoTimer = Math.max(0, twoTimer - dt*2);
     if(mode === 'camera' && merged && now - lastHandAt > 2200) resetMagic();
   }
-  if(merged) mergeAnim = Math.min(1, mergeAnim + dt*2.4);
+  if(merged){
+    mergeAnim = Math.min(1, mergeAnim + dt*2.4);
+    pulseTimer -= dt;
+    if(pulseTimer <= 0){ pulses.push({ t:0, x:center.x, y:center.y }); pulseTimer = 1.5; }
+    if(charge > 0.5 && Math.random() < dt*7){
+      const a = Math.random()*Math.PI*2, R = circleRadius(now);
+      const pts = []; const segs = 7;
+      for(let i=0;i<=segs;i++){
+        const f = i/segs, rr = R*f;
+        const off = i===0 || i===segs ? 0 : (Math.random()-0.5)*R*0.16;
+        pts.push({ x:center.x + Math.cos(a)*rr - Math.sin(a)*off,
+                   y:center.y + Math.sin(a)*rr + Math.cos(a)*off });
+      }
+      arcs.push({ pts, life:0, max:0.13 });
+    }
+    if(charge > 0.9 && Math.random() < 0.8)
+      spawn(center.x + (Math.random()-0.5)*circleRadius(now)*0.5, center.y, 2,
+        { speed:14, life:0.9, size:2.6, color:theme.light, vy:-320 });
+  }
+  for(let i=arcs.length-1;i>=0;i--){ arcs[i].life += dt; if(arcs[i].life >= arcs[i].max) arcs.splice(i,1); }
+  for(let i=pulses.length-1;i>=0;i--){ pulses[i].t += dt; if(pulses[i].t > 1.1) pulses.splice(i,1); }
+  for(let i=streaks.length-1;i>=0;i--){ const st=streaks[i]; st.life += dt; st.d += st.sp*dt;
+    if(st.life >= st.max) streaks.splice(i,1); }
+  shake = Math.max(0, shake - dt*26);
   if(burst){ burst.t += dt; if(burst.t >= burst.dur) burst = null; }
   flash = Math.max(0, flash - dt*2.6);
   if(smooth && (gesture === 'two' || gesture === 'one')){
@@ -317,7 +406,9 @@ function updateMagic(dt, now){
   chargeBar.style.width = Math.round(charge*100) + '%';
   if(mode === 'attract') setStatus('Donghua လက်ဟန်');
   else if(burst && burst.power > 0.7) setStatus('ပေါက်ကွဲသွားပြီ!');
-  else if(merged && charge >= 1) setStatus('စွမ်းအား အပြည့်ပဲ — လက်ဖြန့်လိုက်!');
+  else if(merged && charge >= 0.95) setStatus('စွမ်းအား အပြည့်ပဲ — လက်ဖြန့်လိုက်!');
+  else if(merged && charge > 0.65) setStatus('ဓားစက်ဝိုင်း ပေါ်လာပြီ — အား ' + Math.round(charge*100) + '%');
+  else if(merged && charge > 0.35) setStatus('နဂါး ထွက်လာပြီ — အား ' + Math.round(charge*100) + '%');
   else if(merged) setStatus('Magic circle ထွက်လာပြီ — အားစုနေတယ် ' + Math.round(charge*100) + '%');
   else if(gesture === 'two') setStatus('အနီနဲ့ အပြာ ပေါင်းနေပြီ...');
   else if(gesture === 'one') setStatus('ကောင်းတယ် — နောက်တစ်ချောင်း ထပ်ထောင်');
@@ -335,7 +426,7 @@ function drawBackground(now){
     if(facing === 'user'){ ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W-dx-dw, dy, dw, dh); }
     else ctx.drawImage(video, dx, dy, dw, dh);
     ctx.restore();
-    ctx.fillStyle = merged ? 'rgba(24,4,44,0.30)' : 'rgba(8,4,20,0.18)';
+    ctx.fillStyle = merged ? 'rgba(24,4,44,0.13)' : 'rgba(8,4,20,0.05)';
     ctx.fillRect(0, 0, W, H);
   } else {
     const g = ctx.createRadialGradient(W/2, H*0.38, 40, W/2, H*0.55, Math.max(W,H)*0.85);
@@ -459,6 +550,237 @@ function drawMagicCircle(now){
   ctx.beginPath(); ctx.arc(0, 0, 5 + charge*7 + Math.sin(now*0.02)*1.6, 0, Math.PI*2); ctx.fill();
   ctx.restore();
 }
+
+/* ---------------- dragon / swords / lightning (V2) ---------------- */
+function dragonAmount(){
+  if(effectMode === 'dragon') return Math.min(1, mergeAnim*1.4);
+  if(effectMode === 'all') return Math.max(0, Math.min(1, (charge - 0.32) / 0.22));
+  return 0;
+}
+function swordAmount(){
+  if(effectMode === 'sword') return Math.min(1, mergeAnim*1.4);
+  if(effectMode === 'all') return Math.max(0, Math.min(1, (charge - 0.62) / 0.22));
+  return 0;
+}
+function drawDragon(now){
+  const amt = dragonAmount();
+  if(amt <= 0.01) return;
+  const R = circleRadius(now);
+  const scale = (Math.min(W,H)/390) * (0.5 + 0.42*amt) * (0.82 + charge*0.3);
+  const N = 44;
+  const headA = now*0.00115;
+  const spine = [];
+  for(let i=0;i<N;i++){
+    const a = headA - i*0.082;
+    const rr = R * (1.14 + Math.sin(now*0.0032 - i*0.42)*0.07);
+    spine.push({ x:center.x + Math.cos(a)*rr, y:center.y + Math.sin(a)*rr*0.94, a });
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = amt;
+  /* aura */
+  drawGlow(spine[0].x, spine[0].y, 80*scale, theme.main, 0.34*amt);
+  /* body tail -> head */
+  for(let i=N-1;i>=0;i--){
+    const f = 1 - i/N;
+    const r = (2.5 + 13.5*Math.pow(f,0.8)) * scale;
+    const p = spine[i];
+    ctx.globalAlpha = amt * (0.16 + 0.34*f);
+    ctx.fillStyle = theme.main;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r*1.55, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = amt * (0.55 + 0.45*f);
+    ctx.fillStyle = i % 2 ? theme.deep : theme.main;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI*2); ctx.fill();
+    /* belly light */
+    ctx.fillStyle = theme.light;
+    ctx.globalAlpha = amt * 0.32 * f;
+    ctx.beginPath(); ctx.arc(p.x - Math.cos(p.a)*r*0.35, p.y - Math.sin(p.a)*r*0.35, r*0.52, 0, Math.PI*2); ctx.fill();
+    /* dorsal spike */
+    if(i % 2 === 0 && i > 1){
+      const ox = Math.cos(p.a), oy = Math.sin(p.a);
+      const tx = -Math.sin(p.a), ty = Math.cos(p.a);
+      ctx.fillStyle = theme.light; ctx.globalAlpha = amt*0.55;
+      ctx.beginPath();
+      ctx.moveTo(p.x + ox*r*0.7 - tx*r*0.55, p.y + oy*r*0.7 - ty*r*0.55);
+      ctx.lineTo(p.x + ox*r*1.8, p.y + oy*r*1.8);
+      ctx.lineTo(p.x + ox*r*0.7 + tx*r*0.55, p.y + oy*r*0.7 + ty*r*0.55);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  /* claws */
+  ctx.strokeStyle = theme.light; ctx.lineCap = 'round';
+  [9, 27].forEach(idx=>{
+    const p = spine[idx], ox = Math.cos(p.a), oy = Math.sin(p.a);
+    const bx = p.x + ox*16*scale, by = p.y + oy*16*scale;
+    ctx.globalAlpha = amt*0.8; ctx.lineWidth = 2.8*scale;
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.lineWidth = 2.2*scale;
+    for(let c=-1;c<=1;c++){
+      const ca = p.a + c*0.55;
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.lineTo(bx + Math.cos(ca)*10*scale, by + Math.sin(ca)*10*scale); ctx.stroke();
+    }
+  });
+  /* head */
+  const h = spine[0], h2 = spine[3];
+  const dir = Math.atan2(h.y - h2.y, h.x - h2.x);
+  ctx.translate(h.x, h.y); ctx.rotate(dir); ctx.scale(scale, scale);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = amt;
+  /* mane spikes */
+  ctx.fillStyle = theme.main;
+  for(let i=0;i<6;i++){
+    const ma = -0.9 + i*0.36;
+    ctx.beginPath();
+    ctx.moveTo(-6, Math.sin(ma)*10);
+    ctx.lineTo(-6 - 26 - Math.cos(ma)*8, Math.sin(ma)*26);
+    ctx.lineTo(2, Math.sin(ma)*13);
+    ctx.closePath(); ctx.fill();
+  }
+  /* horns */
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  [-1,1].forEach(sd=>{
+    ctx.beginPath(); ctx.moveTo(-2, sd*8);
+    ctx.quadraticCurveTo(-20, sd*17, -34, sd*13); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-16, sd*14);
+    ctx.quadraticCurveTo(-24, sd*22, -31, sd*24); ctx.stroke();
+  });
+  /* skull + snout */
+  const hg = ctx.createLinearGradient(-14,0,34,0);
+  hg.addColorStop(0, theme.deep); hg.addColorStop(0.6, theme.main); hg.addColorStop(1, theme.main);
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.moveTo(-14,-11); ctx.quadraticCurveTo(4,-15,16,-9);
+  ctx.quadraticCurveTo(34,-6,38,-1); ctx.quadraticCurveTo(34,3,18,4);
+  ctx.quadraticCurveTo(2,6,-10,10); ctx.quadraticCurveTo(-17,2,-14,-11);
+  ctx.closePath(); ctx.fill();
+  /* lower jaw */
+  ctx.fillStyle = theme.deep;
+  ctx.beginPath();
+  ctx.moveTo(-8,8); ctx.quadraticCurveTo(14,13,32,7);
+  ctx.quadraticCurveTo(16,16,-4,14); ctx.closePath(); ctx.fill();
+  /* teeth */
+  ctx.fillStyle = '#fff';
+  for(let i=0;i<4;i++){
+    const tx = 14 + i*6;
+    ctx.beginPath(); ctx.moveTo(tx,3); ctx.lineTo(tx+3,3); ctx.lineTo(tx+1.5,8.5); ctx.closePath(); ctx.fill();
+  }
+  ctx.beginPath(); ctx.moveTo(30,4); ctx.lineTo(34,4); ctx.lineTo(32,12); ctx.closePath(); ctx.fill();
+  /* eye */
+  drawGlow(8,-5,10,theme.light,0.55);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(8,-5,4.4,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#1a0533'; ctx.beginPath(); ctx.arc(9.4,-5,2.1,0,Math.PI*2); ctx.fill();
+  /* brow ridge */
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(1,-11); ctx.quadraticCurveTo(9,-13,16,-9); ctx.stroke();
+  /* whiskers */
+  ctx.strokeStyle = theme.light; ctx.lineWidth = 2;
+  [-1,1].forEach(sd=>{
+    ctx.beginPath(); ctx.moveTo(34, sd*2);
+    ctx.bezierCurveTo(48, sd*10, 40, sd*26, 18, sd*34); ctx.stroke();
+  });
+  /* nostril flame */
+  drawGlow(36,-2,9,theme.light,0.5);
+  ctx.restore(); ctx.globalAlpha = 1;
+  if(Math.random() < 0.6)
+    spawn(spine[6].x, spine[6].y, 1, { speed:16, life:0.7, size:2.4, color:theme.light, vy:-26 });
+}
+function drawSwordShape(len, wid){
+  /* local frame: pointing +x, origin at guard */
+  const bl = len*0.78;
+  const g = ctx.createLinearGradient(0,-wid,0,wid);
+  g.addColorStop(0, theme.light); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, theme.main);
+  ctx.fillStyle = g;
+  ctx.shadowColor = theme.main; ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(0,-wid); ctx.lineTo(bl*0.82,-wid*0.72); ctx.lineTo(bl,0);
+  ctx.lineTo(bl*0.82,wid*0.72); ctx.lineTo(0,wid); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = theme.deep; ctx.lineWidth = 1.4; ctx.globalAlpha *= 0.85;
+  ctx.beginPath(); ctx.moveTo(2,0); ctx.lineTo(bl*0.94,0); ctx.stroke();
+  ctx.globalAlpha = Math.min(1, ctx.globalAlpha/0.85);
+  /* guard */
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath(); ctx.ellipse(0,0,wid*0.55,wid*2.1,0,0,Math.PI*2); ctx.fill();
+  /* handle + pommel */
+  ctx.fillStyle = '#2a1450';
+  ctx.fillRect(-len*0.17,-wid*0.55,len*0.17,wid*1.1);
+  ctx.fillStyle = theme.light;
+  ctx.beginPath(); ctx.arc(-len*0.19,0,wid*0.95,0,Math.PI*2); ctx.fill();
+  /* tassel */
+  ctx.strokeStyle = theme.main; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-len*0.19,0);
+  ctx.quadraticCurveTo(-len*0.30,wid*2.4,-len*0.24,wid*4.4); ctx.stroke();
+}
+function drawSwords(now){
+  const amt = swordAmount();
+  if(amt <= 0.01) return;
+  const R = circleRadius(now);
+  const count = Math.round(4 + charge*8);
+  const rot = now*0.00065;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for(let i=0;i<count;i++){
+    const a = rot + (i/count)*Math.PI*2;
+    const bob = Math.sin(now*0.004 + i*1.7)*R*0.035;
+    const rr = R*1.16 + bob;
+    ctx.save();
+    ctx.translate(center.x + Math.cos(a)*rr, center.y + Math.sin(a)*rr*0.96);
+    ctx.rotate(a);
+    ctx.globalAlpha = amt;
+    drawSwordShape(R*0.54*amt + 8, Math.max(3.2, R*0.028));
+    ctx.restore();
+  }
+  /* central great sword pointing up */
+  if(charge > 0.45 || effectMode === 'sword'){
+    const bobY = Math.sin(now*0.003)*8;
+    ctx.save();
+    ctx.translate(center.x, center.y - R*0.52 + bobY);
+    ctx.rotate(-Math.PI/2);
+    ctx.globalAlpha = amt;
+    drawGlow(0,0,R*0.5,theme.main,0.4*amt);
+    drawSwordShape(R*1.05, Math.max(5, R*0.045));
+    ctx.restore();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawArcsPulsesBeam(now){
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for(const p of pulses){
+    const f = p.t/1.1;
+    ctx.strokeStyle = theme.main;
+    ctx.globalAlpha = (1-f)*0.5; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 30 + f*Math.min(W,H)*0.62, 0, Math.PI*2); ctx.stroke();
+  }
+  for(const arc of arcs){
+    const f = 1 - arc.life/arc.max;
+    ctx.strokeStyle = theme.main; ctx.globalAlpha = f*0.55; ctx.lineWidth = 4.6;
+    ctx.beginPath(); arc.pts.forEach((p,i)=> i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = f*0.95; ctx.lineWidth = 1.7;
+    ctx.beginPath(); arc.pts.forEach((p,i)=> i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y)); ctx.stroke();
+  }
+  /* energy pillar at full charge */
+  if(merged && charge > 0.9){
+    const R = circleRadius(now);
+    const wdt = R*0.34*(1 + Math.sin(now*0.02)*0.12);
+    const g = ctx.createLinearGradient(center.x-wdt,0,center.x+wdt,0);
+    g.addColorStop(0,'rgba(0,0,0,0)');
+    g.addColorStop(0.5, theme.light);
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.2 + Math.sin(now*0.017)*0.07;
+    ctx.fillStyle = g;
+    ctx.fillRect(center.x-wdt, 0, wdt*2, center.y);
+    ctx.globalAlpha = 0.8;
+    drawGlow(center.x, center.y, R*0.55, theme.light, 0.5);
+  }
+  /* flying sword streaks after release */
+  for(const st of streaks){
+    const f = 1 - st.life/st.max;
+    const x = st.x + Math.cos(st.a)*st.d, y = st.y + Math.sin(st.a)*st.d;
+    ctx.save(); ctx.translate(x,y); ctx.rotate(st.a); ctx.globalAlpha = f;
+    drawSwordShape(74, 4.6);
+    ctx.restore();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
 function drawBurst(){
   if(!burst) return;
   const f = burst.t / burst.dur;
@@ -500,11 +822,14 @@ function drawParticles(){
   ctx.restore(); ctx.globalAlpha = 1;
 }
 function render(now){
+  ctx.save();
+  if(shake > 0.2) ctx.translate((Math.random()-0.5)*shake, (Math.random()-0.5)*shake);
   drawBackground(now);
   drawTrail(trailA, theme.orbA);
   drawTrail(trailB, theme.orbB);
   drawParticles();
-  if(merged) drawMagicCircle(now);
+  if(merged){ drawMagicCircle(now); drawDragon(now); drawSwords(now); }
+  drawArcsPulsesBeam(now);
   if(smooth && gesture === 'one') drawOrb(smooth.index.x, smooth.index.y, theme.orbB, now, false);
   if(smooth && gesture === 'two' && !merged){
     const swirl = Math.min(1, twoTimer/1.25);
@@ -531,13 +856,14 @@ function render(now){
     ctx.restore();
   }
   const v = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.42, W/2, H/2, Math.max(W,H)*0.78);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.42)');
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.24)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
 }
 function attractInput(now){
   const t = ((now - startTime) / 1000) % 8.4;
   const cx = W/2 + Math.sin(now*0.0006)*W*0.10;
-  const cy = H*0.40 + Math.cos(now*0.0009)*H*0.045;
+  const cy = H*0.29 + Math.cos(now*0.0009)*H*0.035;
   const spread = Math.min(W,H)*0.085;
   tips = {
     index:  { x: cx - spread, y: cy },
@@ -633,11 +959,25 @@ async function startCamera(){
   setStatus('ကင်မရာ ဖွင့်နေတယ်...');
   try{
     if(stream) stream.getTracks().forEach(t=>t.stop());
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: facing, width:{ ideal:720 }, height:{ ideal:1280 } }, audio: false
-    });
+    const tries = [
+      { facingMode:{ ideal:facing }, width:{ ideal:1920 }, height:{ ideal:1080 }, frameRate:{ ideal:30 } },
+      { facingMode:{ ideal:facing }, width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } },
+      { facingMode:{ ideal:facing } }
+    ];
+    let lastErr = null; stream = null;
+    for(const v of tries){
+      try{ stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: false }); break; }
+      catch(err){ lastErr = err; if(err && err.name === 'NotAllowedError') throw err; }
+    }
+    if(!stream) throw lastErr || new Error('no camera');
     video.srcObject = stream;
+    video.classList.toggle('mirror', facing === 'user');
     await video.play();
+    const track = stream.getVideoTracks()[0];
+    if(track && track.applyConstraints){
+      try{ await track.applyConstraints({ advanced:[{ focusMode:'continuous' }] }); }catch(e){}
+    }
+    if(video.videoWidth) toast('ကင်မရာ ' + video.videoWidth + '×' + video.videoHeight + ' — ကြည်ကြည်လင်လင် ဖွင့်ပြီးပြီ');
   }catch(e){
     toast('ကင်မရာ ဖွင့်လို့မရဘူး — browser မှာ ကင်မရာ ခွင့်ပြုချက် ပေးပါ။ demo နဲ့လည်း စမ်းလို့ရတယ်');
     setStatus('ကင်မရာ ခွင့်ပြုချက် လိုတယ်');
@@ -652,8 +992,8 @@ async function startCamera(){
   mode = 'camera'; resetMagic(); smooth = null; handSeen = false; lastHandAt = performance.now();
   document.getElementById('start').classList.add('hide');
   document.getElementById('controls').classList.add('show');
+  document.getElementById('hud').classList.add('show');
   document.getElementById('demoBar').classList.remove('show');
-  document.getElementById('btnFlip').style.display = '';
   setStatus('လက်ဖမ်းတဲ့ စနစ် တက်နေတယ် — လက်ကို ပြထားပါ');
   if(!detecting){ detecting = true; detectionLoop(); }
 }
@@ -663,21 +1003,27 @@ function startDemo(){
   pointer = { x: W/2, y: H*0.58 };
   document.getElementById('start').classList.add('hide');
   document.getElementById('controls').classList.add('show');
+  document.getElementById('hud').classList.add('show');
   document.getElementById('demoBar').classList.add('show');
-  document.getElementById('btnFlip').style.display = 'none';
   document.querySelectorAll('.dbtn').forEach(b=>b.classList.toggle('sel', b.dataset.g === demoGesture));
 }
 document.getElementById('btnCam').addEventListener('click', startCamera);
 document.getElementById('btnDemo').addEventListener('click', startDemo);
-document.getElementById('btnFlip').addEventListener('click', ()=>{
-  facing = facing === 'user' ? 'environment' : 'user';
-  startCamera();
-});
 document.querySelectorAll('.dot').forEach(d=>{
   d.addEventListener('click', ()=>{
     theme = THEMES[d.dataset.theme];
     document.querySelectorAll('.dot').forEach(x=>x.classList.toggle('sel', x === d));
     spawn(center.x, center.y, 36, { speed:180, life:0.8, size:2.6, color:theme.light });
+  });
+});
+document.querySelectorAll('.mbtn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    effectMode = b.dataset.mode;
+    document.querySelectorAll('.mbtn').forEach(x=>x.classList.toggle('sel', x === b));
+    spawn(center.x, center.y, 44, { speed:210, life:0.85, size:2.8, color:theme.light });
+    toast(effectMode==='all' ? 'အကုန် — စက်ဝိုင်း၊ နဂါး၊ ဓား အဆင့်ဆင့် ထွက်မယ်'
+      : effectMode==='dragon' ? 'နဂါး effect'
+      : effectMode==='sword' ? 'ဓားအလင်း effect' : 'စက်ဝိုင်း effect');
   });
 });
 document.querySelectorAll('.dbtn').forEach(b=>{
@@ -698,7 +1044,7 @@ window.addEventListener('keydown', e=>{
 });
 document.getElementById('btnSound').addEventListener('click', function(){
   soundOn = !soundOn; ensureAudio();
-  this.textContent = soundOn ? 'အသံ ဖွင့်' : 'အသံ ပိတ်';
+  document.getElementById('sndLbl').textContent = soundOn ? 'အသံ' : 'ပိတ်';
 });
 function download(blob, name){
   const a = document.createElement('a');
@@ -724,7 +1070,7 @@ document.getElementById('btnRec').addEventListener('click', function(){
   recorder.ondataavailable = e=>{ if(e.data.size) recChunks.push(e.data); };
   recorder.onstop = ()=>{
     clearInterval(recTimer);
-    this.classList.remove('recording'); this.textContent = 'Video မှတ်မယ်';
+    this.classList.remove('recording'); document.getElementById('recLbl').textContent = 'Video';
     const ext = (recorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
     download(new Blob(recChunks, { type: recorder.mimeType || 'video/webm' }),
       'donghua-magic-' + Date.now() + '.' + ext);
@@ -734,7 +1080,7 @@ document.getElementById('btnRec').addEventListener('click', function(){
   this.classList.add('recording');
   recTimer = setInterval(()=>{
     const s = Math.floor((Date.now() - recStart)/1000);
-    this.textContent = 'မှတ်နေတယ် ' + Math.floor(s/60) + ':' + String(s%60).padStart(2,'0') + ' — ရပ်မယ်';
+    document.getElementById('recLbl').textContent = Math.floor(s/60) + ':' + String(s%60).padStart(2,'0') + ' ရပ်';
   }, 250);
   toast('Video မှတ်နေပြီ — လက်နှစ်ချောင်း ထောင်ပြီး အစွမ်းပြလိုက်');
 });
