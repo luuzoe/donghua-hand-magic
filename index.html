@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Donghua လက်ဟန် — Magic Circle</title>
+<meta name="description" content="ကင်မရာဖွင့်ပြီး လက်နှစ်ချောင်းထောင်လိုက်ရင် donghua ထဲကလို magic circle animation ထွက်လာမယ်">
+<meta name="theme-color" content="#0b0614">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='none' stroke='%23c026ff' stroke-width='7'/%3E%3Ccircle cx='50' cy='50' r='14' fill='%23f0abfc'/%3E%3C/svg%3E">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0b0614;color:#fff;
+    font-family:"Noto Sans Myanmar","Pyidaungsu",system-ui,-apple-system,"Segoe UI",sans-serif;
+    text-size-adjust:100%;-webkit-text-size-adjust:100%}
+  #stage{position:fixed;inset:0}
+  canvas#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  video#cam{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+  #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:0;right:0;
+    display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 14px;z-index:5}
+  #status{font-size:15px;font-weight:700;line-height:1.35;text-align:center;
+    background:rgba(10,4,24,.55);border:1px solid rgba(216,140,255,.35);border-radius:999px;
+    padding:7px 16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    text-shadow:0 1px 6px rgba(0,0,0,.7);max-width:94vw}
+  #steps{display:flex;gap:6px}
+  .step{font-size:12px;font-weight:700;line-height:1.3;padding:5px 11px;border-radius:999px;
+    background:rgba(10,4,24,.45);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.75);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:all .25s}
+  .step.on{background:rgba(168,38,255,.85);border-color:#e9b8ff;color:#fff;box-shadow:0 0 16px rgba(192,38,255,.75)}
+  .step.done{background:rgba(124,58,237,.55);color:#f3e8ff;border-color:rgba(216,140,255,.5)}
+  #chargeWrap{width:min(300px,72vw);height:8px;border-radius:99px;background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.25);overflow:hidden;opacity:0;transition:opacity .3s}
+  #chargeWrap.show{opacity:1}
+  #chargeBar{height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#7c3aed,#c026ff,#f0abfc);box-shadow:0 0 12px #c026ff}
+  #start{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;
+    justify-content:flex-end;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 34px);
+    background:linear-gradient(180deg,rgba(5,2,12,.18) 40%,rgba(5,2,12,.88) 82%)}
+  #start.hide{display:none}
+  #start h1{font-size:34px;font-weight:800;line-height:1.25;text-align:center;
+    text-shadow:0 0 26px rgba(192,38,255,.9),0 2px 10px rgba(0,0,0,.8)}
+  #start h1 .en{display:block;font-size:13px;font-weight:700;letter-spacing:4px;color:#e9b8ff;margin-top:4px}
+  #start p{margin:12px 0 20px;font-size:15px;line-height:1.65;text-align:center;color:#f3e8ff;
+    text-shadow:0 1px 8px rgba(0,0,0,.9);max-width:360px}
+  .bigbtn{width:min(340px,88vw);border:none;cursor:pointer;border-radius:16px;padding:16px 20px;
+    font-family:inherit;font-size:17px;font-weight:800;line-height:1.35;color:#fff;
+    background:linear-gradient(135deg,#7c3aed,#c026ff);box-shadow:0 8px 32px rgba(192,38,255,.55)}
+  .bigbtn:active{transform:scale(.98)}
+  .ghostbtn{margin-top:10px;width:min(340px,88vw);cursor:pointer;border-radius:16px;padding:13px 20px;
+    font-family:inherit;font-size:15px;font-weight:700;line-height:1.35;color:#f3e8ff;
+    background:rgba(255,255,255,.08);border:1px solid rgba(216,140,255,.45);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .ghostbtn:active{transform:scale(.98)}
+  #startNote{margin-top:14px;font-size:12px;line-height:1.55;color:rgba(255,255,255,.65);text-align:center;max-width:340px}
+  #controls{position:absolute;left:0;right:0;z-index:6;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+    display:none;flex-direction:column;align-items:center;gap:10px;padding:0 12px}
+  #controls.show{display:flex}
+  .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .cbtn{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;
+    background:rgba(10,4,24,.58);color:#fff;font-family:inherit;font-size:13px;font-weight:700;
+    line-height:1.35;padding:9px 15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .cbtn:active{transform:scale(.96)}
+  .cbtn.recording{background:rgba(190,18,60,.85);border-color:#fda4af}
+  .dot{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid rgba(255,255,255,.35);padding:0;flex:none}
+  .dot.sel{border-color:#fff;transform:scale(1.18);box-shadow:0 0 14px rgba(255,255,255,.55)}
+  #demoBar{display:none}
+  #demoBar.show{display:flex}
+  .dbtn{cursor:pointer;border:1px solid rgba(216,140,255,.5);border-radius:12px;
+    background:rgba(30,10,55,.72);color:#f3e8ff;font-family:inherit;font-size:14px;font-weight:800;
+    line-height:1.35;padding:11px 16px}
+  .dbtn.sel{background:rgba(168,38,255,.9);color:#fff;border-color:#e9b8ff}
+  #toast{position:absolute;left:50%;transform:translateX(-50%);z-index:9;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 118px);max-width:90vw;text-align:center;
+    background:rgba(10,4,24,.85);border:1px solid rgba(216,140,255,.5);border-radius:14px;
+    padding:11px 16px;font-size:14px;font-weight:700;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .3s}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view"></canvas>
+  <video id="cam" playsinline muted></video>
+  <div id="hud">
+    <div id="status">Donghua လက်ဟန်</div>
+    <div id="steps">
+      <div class="step" id="step1">၁ ချောင်း</div>
+      <div class="step" id="step2">၂ ချောင်း</div>
+      <div class="step" id="step3">လက်ဖြန့် = ပေါက်</div>
+    </div>
+    <div id="chargeWrap"><div id="chargeBar"></div></div>
+  </div>
+  <div id="start">
+    <h1>Donghua လက်ဟန်<span class="en">MAGIC CIRCLE</span></h1>
+    <p>ကင်မရာဖွင့်ပြီး လက်ညှိုးတစ်ချောင်း ထောင်ပါ။ ပြီးရင် လက်နှစ်ချောင်း ထောင်လိုက်ရင် အနီရောင်နဲ့ အပြာရောင် စွမ်းအားတွေ ပေါင်းပြီး donghua ထဲကလို magic circle ကြီး ထွက်လာမယ်။ လက်ဖြန့်လိုက်ရင် ပေါက်ကွဲမယ်။</p>
+    <button class="bigbtn" id="btnCam">ကင်မရာ ဖွင့်မယ်</button>
+    <button class="ghostbtn" id="btnDemo">ကင်မရာမပါဘဲ အရင်စမ်းမယ်</button>
+    <div id="startNote">ကင်မရာ ပုံရိပ်က ဖုန်းထဲမှာပဲ အလုပ်လုပ်တယ်၊ ဘယ်ကိုမှ မပို့ဘူး။</div>
+  </div>
+  <div id="controls">
+    <div class="row" id="demoBar">
+      <button class="dbtn" data-g="one">၁ ချောင်း</button>
+      <button class="dbtn" data-g="two">၂ ချောင်း</button>
+      <button class="dbtn" data-g="open">လက်ဖြန့်</button>
+    </div>
+    <div class="row">
+      <button class="dot sel" data-theme="purple" style="background:radial-gradient(circle at 35% 35%,#f0abfc,#a21caf)" aria-label="ခရမ်းရောင်"></button>
+      <button class="dot" data-theme="gold" style="background:radial-gradient(circle at 35% 35%,#fde68a,#d97706)" aria-label="ရွှေရောင်"></button>
+      <button class="dot" data-theme="cyan" style="background:radial-gradient(circle at 35% 35%,#a5f3fc,#0284c7)" aria-label="အပြာရောင်"></button>
+      <button class="dot" data-theme="red" style="background:radial-gradient(circle at 35% 35%,#fca5a5,#b91c1c)" aria-label="အနီရောင်"></button>
+    </div>
+    <div class="row">
+      <button class="cbtn" id="btnPhoto">ဓာတ်ပုံ ရိုက်မယ်</button>
+      <button class="cbtn" id="btnRec">Video မှတ်မယ်</button>
+      <button class="cbtn" id="btnFlip">ကင်မရာ လှည့်မယ်</button>
+      <button class="cbtn" id="btnSound">အသံ ဖွင့်</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+"use strict";
+const canvas = document.getElementById('view');
+const ctx = canvas.getContext('2d');
+const video = document.getElementById('cam');
+const statusEl = document.getElementById('status');
+const stepEls = [document.getElementById('step1'), document.getElementById('step2'), document.getElementById('step3')];
+const chargeWrap = document.getElementById('chargeWrap');
+const chargeBar = document.getElementById('chargeBar');
+const toastEl = document.getElementById('toast');
+let W = 0, H = 0, DPR = 1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+const THEMES = {
+  purple:{ main:'#c026ff', light:'#f0abfc', deep:'#7c3aed', orbA:'#ff2a2a', orbB:'#2a6bff', rgb:'192,38,255' },
+  gold:  { main:'#f59e0b', light:'#fde68a', deep:'#b45309', orbA:'#ff6a00', orbB:'#ffe066', rgb:'245,158,11' },
+  cyan:  { main:'#22d3ee', light:'#a5f3fc', deep:'#0369a1', orbA:'#2a6bff', orbB:'#67e8f9', rgb:'34,211,238' },
+  red:   { main:'#ef4444', light:'#fecaca', deep:'#991b1b', orbA:'#ff2a2a', orbB:'#ff8a00', rgb:'239,68,68' }
+};
+let theme = THEMES.purple;
+const RUNES = '天地玄黄宇宙洪荒日月盈昃辰宿列张寒来暑往秋收冬藏';
+let mode = 'attract';
+let gesture = 'none';
+let tips = null, smooth = null;
+let center = { x: innerWidth/2, y: innerHeight*0.42 };
+let twoTimer = 0, merged = false, mergeAnim = 0, charge = 0;
+let burst = null, flash = 0;
+let particles = [], trailA = [], trailB = [];
+let lastHandAt = 0, handSeen = false;
+let facing = 'user', stream = null, hands = null, detecting = false;
+let demoGesture = 'two';
+let pointer = { x: innerWidth/2, y: innerHeight*0.55 };
+let soundOn = true, audioCtx = null;
+let startTime = performance.now();
+function toast(msg, ms){
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), ms || 3200);
+}
+function setStatus(msg){ if(statusEl.textContent !== msg) statusEl.textContent = msg; }
+function ensureAudio(){
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(freq, t0, dur, vol, type){
+  if(!soundOn || !audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sndMerge(){
+  if(!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  [523.25, 783.99, 1046.5, 1567.98].forEach((f,i)=>tone(f, t + i*0.07, 0.55, 0.07, 'sine'));
+  tone(130.81, t, 0.9, 0.10, 'triangle');
+}
+function sndBurst(power){
+  if(!soundOn || !audioCtx) return;
+  const t = audioCtx.currentTime;
+  const len = Math.floor(audioCtx.sampleRate * 0.7);
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, 2);
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const flt = audioCtx.createBiquadFilter(); flt.type = 'lowpass';
+  flt.frequency.setValueAtTime(4200, t);
+  flt.frequency.exponentialRampToValueAtTime(180, t + 0.65);
+  const g = audioCtx.createGain(); g.gain.value = 0.16 + power*0.14;
+  src.connect(flt).connect(g).connect(audioCtx.destination); src.start(t);
+  tone(65.41, t, 0.9, 0.16, 'sine');
+  [1046.5, 1567.98, 2093].forEach((f,i)=>tone(f, t + 0.05 + i*0.05, 0.5, 0.045, 'sine'));
+}
+function spawn(x, y, n, opt){
+  opt = opt || {};
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2;
+    const sp = (opt.speed||60) * (0.3 + Math.random());
+    particles.push({ x, y,
+      vx: Math.cos(a)*sp + (opt.vx||0), vy: Math.sin(a)*sp + (opt.vy||0),
+      life: 0, max: (opt.life||0.9) * (0.5 + Math.random()),
+      size: (opt.size||2.4) * (0.5 + Math.random()),
+      color: opt.color || theme.light, grav: opt.grav || 0, drag: opt.drag || 0.92 });
+  }
+  if(particles.length > 900) particles.splice(0, particles.length - 900);
+}
+function drawGlow(x, y, r, color, alpha){
+  if(r <= 0 || alpha <= 0) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(255,255,255,' + Math.min(1,alpha) + ')');
+  g.addColorStop(0.22, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function doMerge(){
+  merged = true; mergeAnim = 0; charge = Math.max(charge, 0.22);
+  burst = { t:0, dur:0.55, x:center.x, y:center.y, power:0.45 };
+  flash = Math.max(flash, 0.35);
+  spawn(center.x, center.y, 70, { speed:230, life:0.8, size:2.6, color:theme.light });
+  spawn(center.x, center.y, 40, { speed:120, life:1.1, size:3.2, color:theme.main });
+  sndMerge();
+}
+function doRelease(){
+  const power = 0.45 + charge*0.85;
+  burst = { t:0, dur:1.25, x:center.x, y:center.y, power };
+  flash = 0.85;
+  spawn(center.x, center.y, Math.round(160*power), { speed:520*power, life:1.25, size:3, color:theme.light, grav:60 });
+  spawn(center.x, center.y, Math.round(90*power),  { speed:300*power, life:1.5,  size:3.8, color:theme.main, grav:40 });
+  spawn(center.x, center.y, 50, { speed:150, life:1.8, size:2.2, color:'#ffffff' });
+  sndBurst(power);
+  merged = false; charge = 0; twoTimer = 0; mergeAnim = 0;
+}
+function resetMagic(){ merged = false; charge = 0; twoTimer = 0; mergeAnim = 0; }
+function circleRadius(now){
+  const base = Math.min(W, H) * 0.40;
+  const pulse = 1 + Math.sin(now*0.004) * 0.035 + Math.sin(now*0.011) * 0.015;
+  const ease = 1 - Math.pow(1 - mergeAnim, 3);
+  const overshoot = mergeAnim < 1 ? Math.sin(mergeAnim*Math.PI) * 0.16 : 0;
+  return base * (0.52 + 0.58*charge) * pulse * Math.max(0.001, ease + overshoot);
+}
+function updateMagic(dt, now){
+  if(tips){
+    if(!smooth) smooth = JSON.parse(JSON.stringify(tips));
+    const k = Math.min(1, (1 - Math.pow(0.0001, dt)) + 0.25);
+    ['index','middle','palm'].forEach(n=>{
+      smooth[n].x += (tips[n].x - smooth[n].x) * k;
+      smooth[n].y += (tips[n].y - smooth[n].y) * k;
+    });
+    const target = (gesture === 'open' || gesture === 'fist')
+      ? smooth.palm
+      : { x:(smooth.index.x + smooth.middle.x)/2, y:(smooth.index.y + smooth.middle.y)/2 };
+    center.x += (target.x - center.x) * Math.min(1, dt*14);
+    center.y += (target.y - center.y) * Math.min(1, dt*14);
+  }
+  if(gesture === 'two' && smooth){
+    const d = Math.hypot(smooth.index.x - smooth.middle.x, smooth.index.y - smooth.middle.y);
+    if(!merged){
+      twoTimer += dt;
+      if(Math.random() < 0.85){
+        spawn(smooth.index.x, smooth.index.y, 2, { speed:26, life:0.55, size:2.4, color:theme.orbA,
+          vx:(center.x - smooth.index.x)*1.6, vy:(center.y - smooth.index.y)*1.6 });
+        spawn(smooth.middle.x, smooth.middle.y, 2, { speed:26, life:0.55, size:2.4, color:theme.orbB,
+          vx:(center.x - smooth.middle.x)*1.6, vy:(center.y - smooth.middle.y)*1.6 });
+      }
+      if(twoTimer > 1.25 || d < Math.min(W,H)*0.13) doMerge();
+    } else {
+      charge = Math.min(1, charge + dt/3.6);
+      for(let i=0;i<3;i++){
+        const a = Math.random()*Math.PI*2, r = circleRadius(now) * (0.9 + Math.random()*0.5);
+        spawn(center.x + Math.cos(a)*r, center.y + Math.sin(a)*r, 1,
+          { speed:8, life:0.75, size:2.3, color: Math.random()<0.5 ? theme.light : theme.main,
+            vx:-Math.cos(a)*r*1.7, vy:-Math.sin(a)*r*1.7 });
+      }
+    }
+  } else if(gesture === 'one' && smooth){
+    twoTimer = Math.max(0, twoTimer - dt*2);
+    if(Math.random() < 0.7)
+      spawn(smooth.index.x, smooth.index.y, 1, { speed:20, life:0.6, size:2.2, color:theme.orbB, vy:-34 });
+    if(merged) charge = Math.max(0.15, charge - dt*0.05);
+  } else if(gesture === 'open'){
+    if(merged && charge > 0.18) doRelease();
+    twoTimer = 0;
+  } else if(gesture === 'fist'){
+    if(merged) charge = Math.min(1, charge + dt/2.2);
+  } else {
+    twoTimer = Math.max(0, twoTimer - dt*2);
+    if(mode === 'camera' && merged && now - lastHandAt > 2200) resetMagic();
+  }
+  if(merged) mergeAnim = Math.min(1, mergeAnim + dt*2.4);
+  if(burst){ burst.t += dt; if(burst.t >= burst.dur) burst = null; }
+  flash = Math.max(0, flash - dt*2.6);
+  if(smooth && (gesture === 'two' || gesture === 'one')){
+    trailA.push({ x:smooth.index.x, y:smooth.index.y }); if(trailA.length > 16) trailA.shift();
+    if(gesture === 'two'){ trailB.push({ x:smooth.middle.x, y:smooth.middle.y }); if(trailB.length > 16) trailB.shift(); }
+    else if(trailB.length) trailB.shift();
+  } else { if(trailA.length) trailA.shift(); if(trailB.length) trailB.shift(); }
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i]; p.life += dt;
+    if(p.life >= p.max){ particles.splice(i,1); continue; }
+    p.vx *= Math.pow(p.drag, dt*60); p.vy *= Math.pow(p.drag, dt*60);
+    p.vy += p.grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+  stepEls[0].className = 'step' + (gesture==='one' ? ' on' : (merged || gesture==='two' ? ' done' : ''));
+  stepEls[1].className = 'step' + (gesture==='two' && !merged ? ' on' : (merged ? ' done' : ''));
+  stepEls[2].className = 'step' + (merged ? ' on' : '');
+  chargeWrap.className = merged ? 'show' : '';
+  chargeBar.style.width = Math.round(charge*100) + '%';
+  if(mode === 'attract') setStatus('Donghua လက်ဟန်');
+  else if(burst && burst.power > 0.7) setStatus('ပေါက်ကွဲသွားပြီ!');
+  else if(merged && charge >= 1) setStatus('စွမ်းအား အပြည့်ပဲ — လက်ဖြန့်လိုက်!');
+  else if(merged) setStatus('Magic circle ထွက်လာပြီ — အားစုနေတယ် ' + Math.round(charge*100) + '%');
+  else if(gesture === 'two') setStatus('အနီနဲ့ အပြာ ပေါင်းနေပြီ...');
+  else if(gesture === 'one') setStatus('ကောင်းတယ် — နောက်တစ်ချောင်း ထပ်ထောင်');
+  else if(gesture === 'open') setStatus('အရင် လက်နှစ်ချောင်း ထောင်ပြီး အားစုဦး');
+  else if(mode === 'camera' && !handSeen) setStatus('လက်ကို ကင်မရာရှေ့မှာ ပြပါ');
+  else if(mode === 'camera') setStatus('လက်ညှိုး တစ်ချောင်း ထောင်ပါ');
+  else setStatus('အောက်က ခလုတ်တွေ နှိပ်ပြီး စမ်းပါ — မျက်နှာပြင်ကို ဆွဲရင် လက်နေရာ ရွေ့မယ်');
+}
+function drawBackground(now){
+  if(mode === 'camera' && video.readyState >= 2 && video.videoWidth){
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const scale = Math.max(W/vw, H/vh);
+    const dw = vw*scale, dh = vh*scale, dx = (W-dw)/2, dy = (H-dh)/2;
+    ctx.save();
+    if(facing === 'user'){ ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W-dx-dw, dy, dw, dh); }
+    else ctx.drawImage(video, dx, dy, dw, dh);
+    ctx.restore();
+    ctx.fillStyle = merged ? 'rgba(24,4,44,0.30)' : 'rgba(8,4,20,0.18)';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const g = ctx.createRadialGradient(W/2, H*0.38, 40, W/2, H*0.55, Math.max(W,H)*0.85);
+    g.addColorStop(0, '#2a1450'); g.addColorStop(0.55, '#150a30'); g.addColorStop(1, '#07030f');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for(let i=0;i<46;i++){
+      const seed = i*137.5;
+      const x = (((seed*7.3) % W) + Math.sin(now*0.0004 + seed)*26 + W) % W;
+      let y = ((seed*3.1) % H - now*0.012*(1 + (i%5)*0.22)) % H;
+      if(y < 0) y += H;
+      ctx.globalAlpha = Math.max(0, 0.10 + 0.10*Math.sin(now*0.002 + seed));
+      ctx.fillStyle = theme.light;
+      ctx.beginPath(); ctx.arc(x, y, 1.4 + (i%3), 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+function drawTrail(trail, color){
+  if(trail.length < 2) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for(let i=1;i<trail.length;i++){
+    const f = i/trail.length;
+    ctx.strokeStyle = color; ctx.globalAlpha = f*0.55; ctx.lineWidth = 1 + f*7;
+    ctx.beginPath(); ctx.moveTo(trail[i-1].x, trail[i-1].y); ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawOrb(x, y, color, now, big){
+  const flick = 1 + Math.sin(now*0.03 + x*0.05)*0.14;
+  const r = (big ? 46 : 36) * flick;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  drawGlow(x, y, r*1.9, color, 0.55);
+  drawGlow(x, y, r, color, 0.95);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(x, y, big ? 6.5 : 5, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawMagicCircle(now){
+  const R = circleRadius(now);
+  const rot = now*0.00045, rot2 = -now*0.0007;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(center.x, center.y);
+  drawGlow(0, 0, R*1.55, theme.main, 0.34 + charge*0.30);
+  ctx.lineCap = 'round';
+  for(let i=0;i<72;i++){
+    const a = (i/72)*Math.PI*2 + rot*0.35;
+    const len = R * (0.25 + 0.85*Math.abs(Math.sin(i*2.7 + now*0.006)));
+    ctx.strokeStyle = theme.main;
+    ctx.globalAlpha = 0.05 + 0.13*Math.abs(Math.sin(i*1.9 + now*0.008)) + charge*0.08;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*R*0.10, Math.sin(a)*R*0.10);
+    ctx.lineTo(Math.cos(a)*len, Math.sin(a)*len);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const ring = (r, w, alpha, color)=>{
+    ctx.strokeStyle = color || theme.main; ctx.globalAlpha = alpha; ctx.lineWidth = w;
+    ctx.shadowColor = theme.main; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  };
+  ring(R, 2.6, 0.95);
+  ring(R*0.965, 1.1, 0.55, theme.light);
+  ring(R*1.34, 1.4, 0.30 + charge*0.25);
+  ring(R*0.78, 1.6, 0.75);
+  ring(R*0.34, 1.8, 0.85);
+  ring(R*0.16, 1.2, 0.7, theme.light);
+  ctx.strokeStyle = theme.light;
+  for(let i=0;i<60;i++){
+    const a = (i/60)*Math.PI*2 + rot;
+    const long = i % 5 === 0;
+    ctx.globalAlpha = long ? 0.85 : 0.4; ctx.lineWidth = long ? 2.2 : 1.1;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*R*0.90, Math.sin(a)*R*0.90);
+    ctx.lineTo(Math.cos(a)*R*(long ? 0.985 : 0.95), Math.sin(a)*R*(long ? 0.985 : 0.95));
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const runeCount = 24;
+  ctx.fillStyle = theme.light;
+  ctx.font = '700 ' + Math.max(11, R*0.085) + 'px "Noto Serif SC", serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = theme.main; ctx.shadowBlur = 8;
+  for(let i=0;i<runeCount;i++){
+    const a = (i/runeCount)*Math.PI*2 + rot2;
+    ctx.save();
+    ctx.translate(Math.cos(a)*R*0.855, Math.sin(a)*R*0.855);
+    ctx.rotate(a + Math.PI/2);
+    ctx.globalAlpha = Math.max(0.15, 0.65 + 0.35*Math.sin(now*0.005 + i));
+    ctx.fillText(RUNES[i % RUNES.length], 0, 0);
+    ctx.restore();
+  }
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  const poly = (n, r, rotation, alpha, w)=>{
+    ctx.strokeStyle = theme.light; ctx.globalAlpha = alpha; ctx.lineWidth = w;
+    ctx.shadowColor = theme.main; ctx.shadowBlur = 6;
+    ctx.beginPath();
+    for(let i=0;i<=n;i++){
+      const step = n === 8 ? (i*3)%8 : i%n;
+      const aa = rotation + step/n*Math.PI*2;
+      const px = Math.cos(aa)*r, py = Math.sin(aa)*r;
+      if(i===0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  };
+  poly(8, R*0.76, rot*1.4, 0.55, 1.4);
+  poly(3, R*0.60, rot2*1.6, 0.45, 1.3);
+  poly(3, R*0.60, rot2*1.6 + Math.PI, 0.45, 1.3);
+  if(charge > 0.01){
+    ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.9; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.shadowColor = theme.main; ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(0, 0, R*1.06, -Math.PI/2, -Math.PI/2 + charge*Math.PI*2);
+    ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+  drawGlow(0, 0, R*0.42, theme.main, 0.62);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(0, 0, 5 + charge*7 + Math.sin(now*0.02)*1.6, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+function drawBurst(){
+  if(!burst) return;
+  const f = burst.t / burst.dur;
+  const ease = 1 - Math.pow(1 - f, 3);
+  const maxR = Math.hypot(W, H) * 0.72 * burst.power;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(burst.x, burst.y);
+  ctx.lineCap = 'round';
+  for(let i=0;i<90;i++){
+    const a = (i/90)*Math.PI*2 + Math.sin(i*12.9)*0.03;
+    const len = maxR * ease * (0.45 + 0.55*Math.abs(Math.sin(i*3.3)));
+    ctx.strokeStyle = i % 3 ? theme.main : theme.light;
+    ctx.globalAlpha = (1-f) * (0.25 + 0.6*Math.abs(Math.sin(i*2.1)));
+    ctx.lineWidth = 1 + (1-f)*4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a)*len*0.06, Math.sin(a)*len*0.06);
+    ctx.lineTo(Math.cos(a)*len, Math.sin(a)*len);
+    ctx.stroke();
+  }
+  [0.55, 0.85, 1.15].forEach((m, i)=>{
+    ctx.strokeStyle = theme.light;
+    ctx.globalAlpha = Math.max(0, (1-f) * 0.8 - i*0.18);
+    ctx.lineWidth = 3 - i*0.7;
+    ctx.shadowColor = theme.main; ctx.shadowBlur = 20;
+    ctx.beginPath(); ctx.arc(0, 0, maxR*ease*m, 0, Math.PI*2); ctx.stroke();
+  });
+  ctx.shadowBlur = 0;
+  drawGlow(0, 0, maxR*0.5*(1-f*0.6), theme.main, (1-f)*0.9);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawParticles(){
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for(const p of particles){
+    const f = 1 - p.life/p.max;
+    ctx.globalAlpha = f*0.9;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size*f + 0.4, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function render(now){
+  drawBackground(now);
+  drawTrail(trailA, theme.orbA);
+  drawTrail(trailB, theme.orbB);
+  drawParticles();
+  if(merged) drawMagicCircle(now);
+  if(smooth && gesture === 'one') drawOrb(smooth.index.x, smooth.index.y, theme.orbB, now, false);
+  if(smooth && gesture === 'two' && !merged){
+    const swirl = Math.min(1, twoTimer/1.25);
+    const ang = now*0.012;
+    const orbitR = Math.hypot(smooth.index.x-smooth.middle.x, smooth.index.y-smooth.middle.y)/2 * (1-swirl*0.75);
+    const ax = smooth.index.x  + (center.x + Math.cos(ang)*orbitR - smooth.index.x)  * swirl*0.8;
+    const ay = smooth.index.y  + (center.y + Math.sin(ang)*orbitR*0.7 - smooth.index.y) * swirl*0.8;
+    const bx = smooth.middle.x + (center.x - Math.cos(ang)*orbitR - smooth.middle.x) * swirl*0.8;
+    const by = smooth.middle.y + (center.y - Math.sin(ang)*orbitR*0.7 - smooth.middle.y) * swirl*0.8;
+    drawOrb(ax, ay, theme.orbA, now, true);
+    drawOrb(bx, by, theme.orbB, now, true);
+    if(swirl > 0.55) drawGlow(center.x, center.y, 60*swirl, theme.main, (swirl-0.55)*1.6);
+  }
+  if(smooth && merged && gesture === 'two'){
+    drawOrb(smooth.index.x, smooth.index.y, theme.main, now, false);
+    drawOrb(smooth.middle.x, smooth.middle.y, theme.main, now, false);
+  }
+  drawBurst();
+  if(flash > 0.01){
+    ctx.fillStyle = 'rgba(' + theme.rgb + ',' + (flash*0.38) + ')';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    drawGlow(center.x, center.y, Math.min(W,H)*0.75, theme.main, flash*0.8);
+    ctx.restore();
+  }
+  const v = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.42, W/2, H/2, Math.max(W,H)*0.78);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+function attractInput(now){
+  const t = ((now - startTime) / 1000) % 8.4;
+  const cx = W/2 + Math.sin(now*0.0006)*W*0.10;
+  const cy = H*0.40 + Math.cos(now*0.0009)*H*0.045;
+  const spread = Math.min(W,H)*0.085;
+  tips = {
+    index:  { x: cx - spread, y: cy },
+    middle: { x: cx + spread, y: cy - 8 },
+    palm:   { x: cx, y: cy + spread*1.7 }
+  };
+  if(t < 1.3) gesture = 'one';
+  else if(t < 6.9) gesture = 'two';
+  else if(t < 7.4) gesture = 'open';
+  else { gesture = 'none'; if(merged) resetMagic(); }
+}
+function demoInput(){
+  const spread = Math.min(W,H)*0.085;
+  tips = {
+    index:  { x: pointer.x - spread, y: pointer.y - spread*1.5 },
+    middle: { x: pointer.x + spread, y: pointer.y - spread*1.65 },
+    palm:   { x: pointer.x, y: pointer.y }
+  };
+  gesture = demoGesture;
+}
+let lastFrame = performance.now();
+function loop(now){
+  const dt = Math.min(0.08, (now - lastFrame)/1000); lastFrame = now;
+  if(mode === 'attract') attractInput(now);
+  else if(mode === 'demo') demoInput();
+  else if(mode === 'camera' && now - lastHandAt > 450){ gesture = 'none'; handSeen = false; }
+  updateMagic(dt, now);
+  render(now);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+function fingerExtended(lm, tip, pip, mcp){
+  const d = (a,b)=>Math.hypot(lm[a].x-lm[b].x, lm[a].y-lm[b].y);
+  return d(tip, 0) > d(pip, 0) * 1.10 && d(tip, mcp) > d(pip, mcp) * 1.25;
+}
+function mapPoint(p){
+  const vw = video.videoWidth || 720, vh = video.videoHeight || 1280;
+  const scale = Math.max(W/vw, H/vh);
+  const dw = vw*scale, dh = vh*scale, dx = (W-dw)/2, dy = (H-dh)/2;
+  let x = dx + p.x*dw;
+  if(facing === 'user') x = W - x;
+  return { x, y: dy + p.y*dh };
+}
+function onHandResults(res){
+  if(mode !== 'camera') return;
+  const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
+  if(!lm) return;
+  lastHandAt = performance.now(); handSeen = true;
+  const idx = fingerExtended(lm, 8, 6, 5);
+  const mid = fingerExtended(lm, 12, 10, 9);
+  const ring = fingerExtended(lm, 16, 14, 13);
+  const pinky = fingerExtended(lm, 20, 18, 17);
+  const count = [idx, mid, ring, pinky].filter(Boolean).length;
+  if(idx && mid && !ring && !pinky) gesture = 'two';
+  else if(idx && !mid && !ring && !pinky) gesture = 'one';
+  else if(count >= 3) gesture = 'open';
+  else if(count === 0) gesture = 'fist';
+  else gesture = 'other';
+  tips = { index: mapPoint(lm[8]), middle: mapPoint(lm[12]), palm: mapPoint(lm[9]) };
+}
+async function detectionLoop(){
+  while(detecting){
+    if(video.readyState >= 2 && hands){
+      try{ await hands.send({ image: video }); }catch(e){}
+    } else {
+      await new Promise(r=>setTimeout(r, 120));
+    }
+    await new Promise(r=>setTimeout(r, 16));
+  }
+}
+let handsBase = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+function loadScript(src){
+  return new Promise((resolve, reject)=>{
+    const el = document.createElement('script');
+    el.src = src; el.crossOrigin = 'anonymous';
+    el.onload = resolve; el.onerror = reject;
+    document.head.appendChild(el);
+  });
+}
+async function startCamera(){
+  ensureAudio();
+  if(typeof Hands === 'undefined'){
+    setStatus('လက်ဖမ်းတဲ့ စနစ် တက်နေတယ်...');
+    try{
+      await loadScript('https://unpkg.com/@mediapipe/hands@0.4.1675469240/hands.js');
+      handsBase = 'https://unpkg.com/@mediapipe/hands@0.4.1675469240/';
+    }catch(e){}
+  }
+  if(typeof Hands === 'undefined'){
+    toast('လက်ဖမ်းတဲ့ စနစ် မတက်လာဘူး — အင်တာနက် စစ်ပြီး ပြန်ကြိုးစားပါ၊ ဒါမှမဟုတ် demo နဲ့ စမ်းပါ');
+    return;
+  }
+  setStatus('ကင်မရာ ဖွင့်နေတယ်...');
+  try{
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width:{ ideal:720 }, height:{ ideal:1280 } }, audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+  }catch(e){
+    toast('ကင်မရာ ဖွင့်လို့မရဘူး — browser မှာ ကင်မရာ ခွင့်ပြုချက် ပေးပါ။ demo နဲ့လည်း စမ်းလို့ရတယ်');
+    setStatus('ကင်မရာ ခွင့်ပြုချက် လိုတယ်');
+    return;
+  }
+  if(!hands){
+    hands = new Hands({ locateFile: f => handsBase + f });
+    hands.setOptions({ maxNumHands: 1, modelComplexity: 1,
+      minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
+    hands.onResults(onHandResults);
+  }
+  mode = 'camera'; resetMagic(); smooth = null; handSeen = false; lastHandAt = performance.now();
+  document.getElementById('start').classList.add('hide');
+  document.getElementById('controls').classList.add('show');
+  document.getElementById('demoBar').classList.remove('show');
+  document.getElementById('btnFlip').style.display = '';
+  setStatus('လက်ဖမ်းတဲ့ စနစ် တက်နေတယ် — လက်ကို ပြထားပါ');
+  if(!detecting){ detecting = true; detectionLoop(); }
+}
+function startDemo(){
+  ensureAudio();
+  mode = 'demo'; resetMagic(); smooth = null;
+  pointer = { x: W/2, y: H*0.58 };
+  document.getElementById('start').classList.add('hide');
+  document.getElementById('controls').classList.add('show');
+  document.getElementById('demoBar').classList.add('show');
+  document.getElementById('btnFlip').style.display = 'none';
+  document.querySelectorAll('.dbtn').forEach(b=>b.classList.toggle('sel', b.dataset.g === demoGesture));
+}
+document.getElementById('btnCam').addEventListener('click', startCamera);
+document.getElementById('btnDemo').addEventListener('click', startDemo);
+document.getElementById('btnFlip').addEventListener('click', ()=>{
+  facing = facing === 'user' ? 'environment' : 'user';
+  startCamera();
+});
+document.querySelectorAll('.dot').forEach(d=>{
+  d.addEventListener('click', ()=>{
+    theme = THEMES[d.dataset.theme];
+    document.querySelectorAll('.dot').forEach(x=>x.classList.toggle('sel', x === d));
+    spawn(center.x, center.y, 36, { speed:180, life:0.8, size:2.6, color:theme.light });
+  });
+});
+document.querySelectorAll('.dbtn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    demoGesture = b.dataset.g;
+    document.querySelectorAll('.dbtn').forEach(x=>x.classList.toggle('sel', x === b));
+  });
+});
+canvas.addEventListener('pointermove', e=>{ pointer = { x:e.clientX, y:e.clientY }; });
+canvas.addEventListener('pointerdown', e=>{ pointer = { x:e.clientX, y:e.clientY }; });
+window.addEventListener('keydown', e=>{
+  if(mode !== 'demo') return;
+  const map = { '1':'one', '2':'two', '3':'open' };
+  if(map[e.key]){
+    demoGesture = map[e.key];
+    document.querySelectorAll('.dbtn').forEach(x=>x.classList.toggle('sel', x.dataset.g === demoGesture));
+  }
+});
+document.getElementById('btnSound').addEventListener('click', function(){
+  soundOn = !soundOn; ensureAudio();
+  this.textContent = soundOn ? 'အသံ ဖွင့်' : 'အသံ ပိတ်';
+});
+function download(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+document.getElementById('btnPhoto').addEventListener('click', ()=>{
+  canvas.toBlob(b=>{
+    if(b){ download(b, 'donghua-magic-' + Date.now() + '.png'); toast('ဓာတ်ပုံ သိမ်းပြီးပြီ'); }
+  }, 'image/png');
+});
+let recorder = null, recChunks = [], recStart = 0, recTimer = null;
+document.getElementById('btnRec').addEventListener('click', function(){
+  if(recorder && recorder.state === 'recording'){ recorder.stop(); return; }
+  if(!canvas.captureStream || typeof MediaRecorder === 'undefined'){
+    toast('ဒီ browser မှာ Video မှတ်လို့မရဘူး'); return;
+  }
+  const mime = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+    .find(m=>{ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } });
+  recChunks = [];
+  recorder = new MediaRecorder(canvas.captureStream(30), mime ? { mimeType: mime } : undefined);
+  recorder.ondataavailable = e=>{ if(e.data.size) recChunks.push(e.data); };
+  recorder.onstop = ()=>{
+    clearInterval(recTimer);
+    this.classList.remove('recording'); this.textContent = 'Video မှတ်မယ်';
+    const ext = (recorder.mimeType || '').includes('mp4') ? 'mp4' : 'webm';
+    download(new Blob(recChunks, { type: recorder.mimeType || 'video/webm' }),
+      'donghua-magic-' + Date.now() + '.' + ext);
+    toast('Video သိမ်းပြီးပြီ — TikTok တင်လို့ရပြီ');
+  };
+  recorder.start(250); recStart = Date.now();
+  this.classList.add('recording');
+  recTimer = setInterval(()=>{
+    const s = Math.floor((Date.now() - recStart)/1000);
+    this.textContent = 'မှတ်နေတယ် ' + Math.floor(s/60) + ':' + String(s%60).padStart(2,'0') + ' — ရပ်မယ်';
+  }, 250);
+  toast('Video မှတ်နေပြီ — လက်နှစ်ချောင်း ထောင်ပြီး အစွမ်းပြလိုက်');
+});
+</script>
+</body>
+</html>
