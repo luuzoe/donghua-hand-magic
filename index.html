@@ -136,7 +136,7 @@
     <div id="chargeWrap"><div id="chargeBar"></div></div>
   </div>
   <div id="start">
-    <div class="badge">MAGIC CIRCLE · V2</div>
+    <div class="badge">MAGIC CIRCLE · V3</div>
     <h1>Donghua လက်ဟန်</h1>
     <p>ကင်မရာဖွင့်ပြီး လက်ညှိုးတစ်ချောင်း ထောင်ပါ။ ပြီးရင် လက်နှစ်ချောင်း ထောင်လိုက်ရင် အနီရောင်နဲ့ အပြာရောင် စွမ်းအားတွေ ပေါင်းပြီး donghua ထဲကလို magic circle ကြီး ထွက်လာမယ်။ အားစုလာရင် နဂါး ပတ်ပျံလာပြီး ဓားစက်ဝိုင်းပါ ပေါ်လာမယ်။ လက်ဖြန့်လိုက်ရင် အကြီးစား ပေါက်ကွဲမယ်။</p>
     <div class="cards">
@@ -176,7 +176,7 @@
   </div>
   <div id="toast"></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script src="mp/hands.js"></script>
 <script>
 "use strict";
 const canvas = document.getElementById('view');
@@ -337,7 +337,7 @@ function updateMagic(dt, now){
         spawn(smooth.middle.x, smooth.middle.y, 2, { speed:26, life:0.55, size:2.4, color:theme.orbB,
           vx:(center.x - smooth.middle.x)*1.6, vy:(center.y - smooth.middle.y)*1.6 });
       }
-      if(twoTimer > 1.25 || d < Math.min(W,H)*0.13) doMerge();
+      if(twoTimer > 0.9 || d < Math.min(W,H)*0.13) doMerge();
     } else {
       charge = Math.min(1, charge + dt/3.6);
       for(let i=0;i<3;i++){
@@ -348,7 +348,7 @@ function updateMagic(dt, now){
       }
     }
   } else if(gesture === 'one' && smooth){
-    twoTimer = Math.max(0, twoTimer - dt*2);
+    twoTimer = Math.max(0, twoTimer - dt*0.7);
     if(Math.random() < 0.7)
       spawn(smooth.index.x, smooth.index.y, 1, { speed:20, life:0.6, size:2.2, color:theme.orbB, vy:-34 });
     if(merged) charge = Math.max(0.15, charge - dt*0.05);
@@ -358,7 +358,7 @@ function updateMagic(dt, now){
   } else if(gesture === 'fist'){
     if(merged) charge = Math.min(1, charge + dt/2.2);
   } else {
-    twoTimer = Math.max(0, twoTimer - dt*2);
+    twoTimer = Math.max(0, twoTimer - dt*0.7);
     if(mode === 'camera' && merged && now - lastHandAt > 2200) resetMagic();
   }
   if(merged){
@@ -408,12 +408,13 @@ function updateMagic(dt, now){
   else if(burst && burst.power > 0.7) setStatus('ပေါက်ကွဲသွားပြီ!');
   else if(merged && charge >= 0.95) setStatus('စွမ်းအား အပြည့်ပဲ — လက်ဖြန့်လိုက်!');
   else if(merged && charge > 0.65) setStatus('ဓားစက်ဝိုင်း ပေါ်လာပြီ — အား ' + Math.round(charge*100) + '%');
-  else if(merged && charge > 0.35) setStatus('နဂါး ထွက်လာပြီ — အား ' + Math.round(charge*100) + '%');
+  else if(merged && charge > 0.28) setStatus('နဂါး ထွက်လာပြီ — အား ' + Math.round(charge*100) + '%');
   else if(merged) setStatus('Magic circle ထွက်လာပြီ — အားစုနေတယ် ' + Math.round(charge*100) + '%');
   else if(gesture === 'two') setStatus('အနီနဲ့ အပြာ ပေါင်းနေပြီ...');
   else if(gesture === 'one') setStatus('ကောင်းတယ် — နောက်တစ်ချောင်း ထပ်ထောင်');
   else if(gesture === 'open') setStatus('အရင် လက်နှစ်ချောင်း ထောင်ပြီး အားစုဦး');
-  else if(mode === 'camera' && !handSeen) setStatus('လက်ကို ကင်မရာရှေ့မှာ ပြပါ');
+  else if(mode === 'camera' && !handsReady) setStatus('လက်ဖမ်းစနစ် တက်နေတယ် — ခဏစောင့်ပါ');
+  else if(mode === 'camera' && !handSeen) setStatus('လက်ကို မျက်နှာပြင် အလယ်မှာ ပြပါ');
   else if(mode === 'camera') setStatus('လက်ညှိုး တစ်ချောင်း ထောင်ပါ');
   else setStatus('အောက်က ခလုတ်တွေ နှိပ်ပြီး စမ်းပါ — မျက်နှာပြင်ကို ဆွဲရင် လက်နေရာ ရွေ့မယ်');
 }
@@ -554,7 +555,7 @@ function drawMagicCircle(now){
 /* ---------------- dragon / swords / lightning (V2) ---------------- */
 function dragonAmount(){
   if(effectMode === 'dragon') return Math.min(1, mergeAnim*1.4);
-  if(effectMode === 'all') return Math.max(0, Math.min(1, (charge - 0.32) / 0.22));
+  if(effectMode === 'all') return Math.max(0, Math.min(1, (charge - 0.25) / 0.2));
   return 0;
 }
 function swordAmount(){
@@ -832,7 +833,7 @@ function render(now){
   drawArcsPulsesBeam(now);
   if(smooth && gesture === 'one') drawOrb(smooth.index.x, smooth.index.y, theme.orbB, now, false);
   if(smooth && gesture === 'two' && !merged){
-    const swirl = Math.min(1, twoTimer/1.25);
+    const swirl = Math.min(1, twoTimer/0.9);
     const ang = now*0.012;
     const orbitR = Math.hypot(smooth.index.x-smooth.middle.x, smooth.index.y-smooth.middle.y)/2 * (1-swirl*0.75);
     const ax = smooth.index.x  + (center.x + Math.cos(ang)*orbitR - smooth.index.x)  * swirl*0.8;
@@ -846,6 +847,13 @@ function render(now){
   if(smooth && merged && gesture === 'two'){
     drawOrb(smooth.index.x, smooth.index.y, theme.main, now, false);
     drawOrb(smooth.middle.x, smooth.middle.y, theme.main, now, false);
+  }
+  if(mode === 'camera' && handSeen && smooth && !merged){
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.8;
+    [smooth.index, smooth.middle].forEach(p=>{
+      ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI*2); ctx.stroke();
+    });
+    ctx.restore();
   }
   drawBurst();
   if(flash > 0.01){
@@ -889,15 +897,16 @@ function loop(now){
   const dt = Math.min(0.08, (now - lastFrame)/1000); lastFrame = now;
   if(mode === 'attract') attractInput(now);
   else if(mode === 'demo') demoInput();
-  else if(mode === 'camera' && now - lastHandAt > 450){ gesture = 'none'; handSeen = false; }
+  else if(mode === 'camera' && now - lastHandAt > 750){ gesture = 'none'; handSeen = false; }
   updateMagic(dt, now);
   render(now);
   requestAnimationFrame(loop);
+setTimeout(initHands, 600);   // warm up hand model while user reads start screen
 }
 requestAnimationFrame(loop);
 function fingerExtended(lm, tip, pip, mcp){
   const d = (a,b)=>Math.hypot(lm[a].x-lm[b].x, lm[a].y-lm[b].y);
-  return d(tip, 0) > d(pip, 0) * 1.10 && d(tip, mcp) > d(pip, mcp) * 1.25;
+  return d(tip, 0) > d(pip, 0) * 1.04 && d(tip, mcp) > d(pip, mcp) * 1.14;
 }
 function mapPoint(p){
   const vw = video.videoWidth || 720, vh = video.videoHeight || 1280;
@@ -908,6 +917,7 @@ function mapPoint(p){
   return { x, y: dy + p.y*dh };
 }
 function onHandResults(res){
+  handsReady = true;
   if(mode !== 'camera') return;
   const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
   if(!lm) return;
@@ -917,24 +927,26 @@ function onHandResults(res){
   const ring = fingerExtended(lm, 16, 14, 13);
   const pinky = fingerExtended(lm, 20, 18, 17);
   const count = [idx, mid, ring, pinky].filter(Boolean).length;
-  if(idx && mid && !ring && !pinky) gesture = 'two';
-  else if(idx && !mid && !ring && !pinky) gesture = 'one';
-  else if(count >= 3) gesture = 'open';
+  if(count >= 3 && pinky) gesture = 'open';
+  else if(idx && mid) gesture = 'two';
+  else if(idx && !mid) gesture = 'one';
   else if(count === 0) gesture = 'fist';
   else gesture = 'other';
   tips = { index: mapPoint(lm[8]), middle: mapPoint(lm[12]), palm: mapPoint(lm[9]) };
 }
 async function detectionLoop(){
+  if(handsInitPromise) await handsInitPromise;
   while(detecting){
     if(video.readyState >= 2 && hands){
-      try{ await hands.send({ image: video }); }catch(e){}
+      try{ await hands.send({ image: video }); detectErrors = 0; }
+      catch(e){ if(++detectErrors === 6) toast('လက်ဖမ်းစနစ် အလုပ်မလုပ်ဘူး — စာမျက်နှာ ပြန်ဖွင့်ကြည့်ပါ'); }
     } else {
       await new Promise(r=>setTimeout(r, 120));
     }
     await new Promise(r=>setTimeout(r, 16));
   }
 }
-let handsBase = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
+let handsBase = 'mp/';
 function loadScript(src){
   return new Promise((resolve, reject)=>{
     const el = document.createElement('script');
@@ -943,13 +955,22 @@ function loadScript(src){
     document.head.appendChild(el);
   });
 }
+let handsReady = false, detectErrors = 0, handsInitPromise = null;
+function initHands(){
+  if(hands || typeof Hands === 'undefined') return;
+  hands = new Hands({ locateFile: f => handsBase + f });
+  hands.setOptions({ maxNumHands: 1, modelComplexity: 0,
+    minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  hands.onResults(onHandResults);
+  if(hands.initialize) handsInitPromise = hands.initialize().catch(()=>{});
+}
 async function startCamera(){
   ensureAudio();
   if(typeof Hands === 'undefined'){
     setStatus('လက်ဖမ်းတဲ့ စနစ် တက်နေတယ်...');
     try{
-      await loadScript('https://unpkg.com/@mediapipe/hands@0.4.1675469240/hands.js');
-      handsBase = 'https://unpkg.com/@mediapipe/hands@0.4.1675469240/';
+      await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js');
+      handsBase = 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/';
     }catch(e){}
   }
   if(typeof Hands === 'undefined'){
@@ -960,9 +981,9 @@ async function startCamera(){
   try{
     if(stream) stream.getTracks().forEach(t=>t.stop());
     const tries = [
-      { facingMode:{ ideal:facing }, width:{ ideal:1920 }, height:{ ideal:1080 }, frameRate:{ ideal:30 } },
-      { facingMode:{ ideal:facing }, width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } },
-      { facingMode:{ ideal:facing } }
+      { facingMode:{ exact:'user' }, width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } },
+      { facingMode:{ exact:'user' } },
+      { facingMode:'user', width:{ ideal:1280 }, height:{ ideal:720 } }
     ];
     let lastErr = null; stream = null;
     for(const v of tries){
@@ -977,18 +998,15 @@ async function startCamera(){
     if(track && track.applyConstraints){
       try{ await track.applyConstraints({ advanced:[{ focusMode:'continuous' }] }); }catch(e){}
     }
-    if(video.videoWidth) toast('ကင်မရာ ' + video.videoWidth + '×' + video.videoHeight + ' — ကြည်ကြည်လင်လင် ဖွင့်ပြီးပြီ');
+    const fm = track && track.getSettings ? track.getSettings().facingMode : '';
+    if(video.videoWidth) toast((fm === 'environment' ? 'နောက်ကင်မရာ ဖြစ်နေတယ် — ' : 'ရှေ့ကင်မရာ ')
+      + video.videoWidth + '×' + video.videoHeight + ' ဖွင့်ပြီးပြီ');
   }catch(e){
     toast('ကင်မရာ ဖွင့်လို့မရဘူး — browser မှာ ကင်မရာ ခွင့်ပြုချက် ပေးပါ။ demo နဲ့လည်း စမ်းလို့ရတယ်');
     setStatus('ကင်မရာ ခွင့်ပြုချက် လိုတယ်');
     return;
   }
-  if(!hands){
-    hands = new Hands({ locateFile: f => handsBase + f });
-    hands.setOptions({ maxNumHands: 1, modelComplexity: 1,
-      minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
-    hands.onResults(onHandResults);
-  }
+  initHands();
   mode = 'camera'; resetMagic(); smooth = null; handSeen = false; lastHandAt = performance.now();
   document.getElementById('start').classList.add('hide');
   document.getElementById('controls').classList.add('show');
