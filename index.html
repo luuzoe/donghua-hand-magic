@@ -34,6 +34,10 @@
   .step.on{background:linear-gradient(135deg,#9333ea,#c026ff);border-color:#e9b8ff;color:#fff;
     box-shadow:0 0 16px rgba(192,38,255,.8)}
   .step.done{background:rgba(124,58,237,.5);color:#f3e8ff;border-color:rgba(216,140,255,.45)}
+  #debug{font-size:10.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.75);
+    padding:3px 10px;border-radius:999px;background:rgba(12,5,28,.45);
+    border:1px solid rgba(255,255,255,.14);display:none}
+  #debug.show{display:block}
   #chargeWrap{width:min(260px,66vw);height:7px;border-radius:99px;overflow:hidden;
     background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
     opacity:0;transition:opacity .3s}
@@ -134,9 +138,10 @@
       <div class="step" id="step3">လက်ဖြန့် = ပေါက်</div>
     </div>
     <div id="chargeWrap"><div id="chargeBar"></div></div>
+    <div id="debug"></div>
   </div>
   <div id="start">
-    <div class="badge">MAGIC CIRCLE · V4</div>
+    <div class="badge">MAGIC CIRCLE · V5</div>
     <h1>Donghua လက်ဟန်</h1>
     <p>ကင်မရာဖွင့်ပြီး လက်ညှိုးတစ်ချောင်း ထောင်ပါ။ ပြီးရင် လက်နှစ်ချောင်း ထောင်လိုက်ရင် အနီရောင်နဲ့ အပြာရောင် စွမ်းအားတွေ ပေါင်းပြီး donghua ထဲကလို magic circle ကြီး ထွက်လာမယ်။ အားစုလာရင် နဂါး ပတ်ပျံလာပြီး ဓားစက်ဝိုင်းပါ ပေါ်လာမယ်။ လက်ဖြန့်လိုက်ရင် အကြီးစား ပေါက်ကွဲမယ်။</p>
     <div class="cards">
@@ -414,7 +419,9 @@ function updateMagic(dt, now){
   else if(gesture === 'one') setStatus('ကောင်းတယ် — နောက်တစ်ချောင်း ထပ်ထောင်');
   else if(gesture === 'open') setStatus('အရင် လက်နှစ်ချောင်း ထောင်ပြီး အားစုဦး');
   else if(mode === 'camera' && !handsReady) setStatus('လက်ဖမ်းစနစ် တက်နေတယ် — ခဏစောင့်ပါ');
-  else if(mode === 'camera' && !handSeen) setStatus('လက်ကို မျက်နှာပြင် အလယ်မှာ ပြပါ');
+  else if(mode === 'camera' && !handSeen && performance.now() - cameraStartAt > 7000)
+    setStatus('လက်မဖမ်းမိရင် မျက်နှာပြင်ကို ဖိထားပါ — နဂါး ထွက်လာမယ်');
+  else if(mode === 'camera' && !handSeen) setStatus('လက်ကို ကင်မရာရှေ့ အလယ်မှာ ပြပါ');
   else if(mode === 'camera') setStatus('လက်ညှိုး တစ်ချောင်း ထောင်ပါ');
   else setStatus('အောက်က ခလုတ်တွေ နှိပ်ပြီး စမ်းပါ — မျက်နှာပြင်ကို ဆွဲရင် လက်နေရာ ရွေ့မယ်');
 }
@@ -848,6 +855,11 @@ function render(now){
     drawOrb(smooth.index.x, smooth.index.y, theme.main, now, false);
     drawOrb(smooth.middle.x, smooth.middle.y, theme.main, now, false);
   }
+  if(mode === 'camera' && handSeen && lastLandmarks && !manualHold){
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for(const p of lastLandmarks){ ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, Math.PI*2); ctx.fill(); }
+    ctx.restore();
+  }
   if(mode === 'camera' && handSeen && smooth && !merged){
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.8;
     [smooth.index, smooth.middle].forEach(p=>{
@@ -897,7 +909,16 @@ function loop(now){
   const dt = Math.min(0.08, (now - lastFrame)/1000); lastFrame = now;
   if(mode === 'attract') attractInput(now);
   else if(mode === 'demo') demoInput();
+  else if(mode === 'camera' && manualHold){
+    const spread = Math.min(W,H)*0.085;
+    tips = { index:{ x:pointer.x-spread, y:pointer.y-spread*1.5 },
+             middle:{ x:pointer.x+spread, y:pointer.y-spread*1.65 },
+             palm:{ x:pointer.x, y:pointer.y } };
+    gesture = 'two'; handSeen = true; lastHandAt = now;
+  }
+  else if(mode === 'camera' && now < manualReleaseUntil){ gesture = 'open'; }
   else if(mode === 'camera' && now - lastHandAt > 750){ gesture = 'none'; handSeen = false; }
+  if(mode === 'camera' && (now - (loop._dbg||0) > 400)){ loop._dbg = now; updateDebug(); }
   updateMagic(dt, now);
   render(now);
   requestAnimationFrame(loop);
@@ -920,13 +941,18 @@ function onHandResults(res){
   handsReady = true;
   if(mode !== 'camera') return;
   const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
-  if(!lm) return;
+  if(!lm){ lastCount = -1; lastLandmarks = null; return; }
+  lastLandmarks = lm.map(p=>mapPoint(p));
+  if(manualHold || performance.now() < manualReleaseUntil){
+    lastHandAt = performance.now(); handSeen = true; return;
+  }
   lastHandAt = performance.now(); handSeen = true;
   const idx = fingerExtended(lm, 8, 6, 5);
   const mid = fingerExtended(lm, 12, 10, 9);
   const ring = fingerExtended(lm, 16, 14, 13);
   const pinky = fingerExtended(lm, 20, 18, 17);
   const count = [idx, mid, ring, pinky].filter(Boolean).length;
+  lastCount = count;
   if(count >= 3 && pinky) gesture = 'open';
   else if(idx && mid) gesture = 'two';
   else if(idx && !mid) gesture = 'one';
@@ -956,11 +982,24 @@ function loadScript(src){
   });
 }
 let handsReady = false, detectErrors = 0, handsInitPromise = null;
+let lastCount = -1, lastLandmarks = null, cameraStartAt = 0;
+let manualHold = false, manualReleaseUntil = 0;
+const debugEl = document.getElementById('debug');
+function updateDebug(){
+  if(mode !== 'camera'){ debugEl.classList.remove('show'); return; }
+  debugEl.classList.add('show');
+  const gname = { one:'၁ ချောင်း', two:'၂ ချောင်း', open:'လက်ဖြန့်', fist:'လက်သီး',
+    other:'လက်ဟန် မရှင်း', none:'လက် မမြင်' }[gesture] || gesture;
+  debugEl.textContent = (handsReady ? 'လက်ဖမ်းစနစ် အဆင်သင့်' : 'လက်ဖမ်းစနစ် တက်နေတယ်')
+    + ' · ' + (manualHold ? 'ဖိထားတယ်' : gname)
+    + (lastCount >= 0 && handSeen ? ' · လက်ချောင်း ' + lastCount : '')
+    + (video.videoWidth ? ' · ' + video.videoWidth + '×' + video.videoHeight : '');
+}
 function initHands(){
   if(hands || typeof Hands === 'undefined') return;
   hands = new Hands({ locateFile: f => handsBase + f });
-  hands.setOptions({ maxNumHands: 1, modelComplexity: 0,
-    minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+  hands.setOptions({ maxNumHands: 1, modelComplexity: 1,
+    minDetectionConfidence: 0.35, minTrackingConfidence: 0.4 });
   hands.onResults(onHandResults);
   if(hands.initialize) handsInitPromise = hands.initialize().catch(()=>{});
 }
@@ -1008,7 +1047,7 @@ async function startCamera(){
     return;
   }
   initHands();
-  mode = 'camera'; resetMagic(); smooth = null; handSeen = false; lastHandAt = performance.now();
+  mode = 'camera'; resetMagic(); smooth = null; handSeen = false; lastHandAt = performance.now(); cameraStartAt = performance.now();
   document.getElementById('start').classList.add('hide');
   document.getElementById('controls').classList.add('show');
   document.getElementById('hud').classList.add('show');
@@ -1052,7 +1091,16 @@ document.querySelectorAll('.dbtn').forEach(b=>{
   });
 });
 canvas.addEventListener('pointermove', e=>{ pointer = { x:e.clientX, y:e.clientY }; });
-canvas.addEventListener('pointerdown', e=>{ pointer = { x:e.clientX, y:e.clientY }; });
+canvas.addEventListener('pointerdown', e=>{
+  pointer = { x:e.clientX, y:e.clientY };
+  if(mode === 'camera'){ manualHold = true; ensureAudio(); }
+});
+function endHold(){
+  if(manualHold && mode === 'camera' && merged) manualReleaseUntil = performance.now() + 450;
+  manualHold = false;
+}
+canvas.addEventListener('pointerup', endHold);
+canvas.addEventListener('pointercancel', endHold);
 window.addEventListener('keydown', e=>{
   if(mode !== 'demo') return;
   const map = { '1':'one', '2':'two', '3':'open' };
