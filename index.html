@@ -78,7 +78,7 @@
   /* ---------- bottom control panel ---------- */
   #controls{position:absolute;left:50%;transform:translateX(-50%);z-index:6;
     bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
-    width:min(430px,calc(100vw - 16px));
+    width:min(430px,calc(100vw - 12px));
     display:none;flex-direction:column;gap:10px;padding:11px;
     border-radius:24px;background:rgba(14,6,32,.62);
     border:1px solid rgba(216,140,255,.30);
@@ -88,23 +88,23 @@
   .seg{display:flex;gap:4px;padding:4px;border-radius:15px;background:rgba(255,255,255,.07);
     border:1px solid rgba(255,255,255,.09)}
   .seg button{flex:1;cursor:pointer;border:none;border-radius:11px;padding:9px 2px;
-    font-family:inherit;font-size:13px;font-weight:800;line-height:1.35;
+    font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.35;
     background:transparent;color:rgba(255,255,255,.72);transition:all .22s}
   .seg button.sel{background:linear-gradient(135deg,#7c3aed,#c026ff);color:#fff;
     box-shadow:0 4px 16px rgba(192,38,255,.55)}
   #demoBar{display:none}
   #demoBar.show{display:flex}
   .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .dots{display:flex;gap:7px;align-items:center;padding-left:2px}
-  .dot{width:23px;height:23px;border-radius:50%;cursor:pointer;padding:0;flex:none;
+  .dots{display:flex;gap:6px;align-items:center;padding-left:2px}
+  .dot{width:20px;height:20px;border-radius:50%;cursor:pointer;padding:0;flex:none;
     border:2px solid rgba(255,255,255,.32);transition:all .2s;
     box-shadow:inset 0 2px 5px rgba(255,255,255,.45),0 3px 10px rgba(0,0,0,.4)}
   .dot.sel{border-color:#fff;transform:scale(1.2);box-shadow:0 0 15px rgba(255,255,255,.6)}
-  .actions{display:flex;gap:6px}
+  .actions{display:flex;gap:5px}
   .cbtn{display:flex;align-items:center;gap:6px;cursor:pointer;
     border:1px solid rgba(255,255,255,.20);border-radius:999px;
     background:rgba(255,255,255,.08);color:#fff;font-family:inherit;
-    font-size:12px;font-weight:700;line-height:1.35;padding:7px 10px;transition:all .2s}
+    font-size:11.5px;font-weight:700;line-height:1.35;padding:7px 8px;transition:all .2s}
   .cbtn svg{width:14px;height:14px;flex:none}
   .cbtn:active{transform:scale(.95)}
   .cbtn.recording{background:rgba(190,18,60,.88);border-color:#fda4af}
@@ -136,7 +136,7 @@
     <div id="chargeWrap"><div id="chargeBar"></div></div>
   </div>
   <div id="start">
-    <div class="badge">MAGIC CIRCLE · V3</div>
+    <div class="badge">MAGIC CIRCLE · V4</div>
     <h1>Donghua လက်ဟန်</h1>
     <p>ကင်မရာဖွင့်ပြီး လက်ညှိုးတစ်ချောင်း ထောင်ပါ။ ပြီးရင် လက်နှစ်ချောင်း ထောင်လိုက်ရင် အနီရောင်နဲ့ အပြာရောင် စွမ်းအားတွေ ပေါင်းပြီး donghua ထဲကလို magic circle ကြီး ထွက်လာမယ်။ အားစုလာရင် နဂါး ပတ်ပျံလာပြီး ဓားစက်ဝိုင်းပါ ပေါ်လာမယ်။ လက်ဖြန့်လိုက်ရင် အကြီးစား ပေါက်ကွဲမယ်။</p>
     <div class="cards">
@@ -144,7 +144,7 @@
       <div class="card"><div class="num">၂ ချောင်း</div><div class="lbl">နဂါးနဲ့ ဓား<br>ပေါ်လာမယ်</div></div>
       <div class="card"><div class="num">လက်ဖြန့်</div><div class="lbl">အကြီးစား<br>ပေါက်ကွဲမယ်</div></div>
     </div>
-    <button class="bigbtn" id="btnCam">ရှေ့ကင်မရာ ဖွင့်မယ်</button>
+    <button class="bigbtn" id="btnCam">Main ကင်မရာ ဖွင့်မယ်</button>
     <button class="ghostbtn" id="btnDemo">ကင်မရာမပါဘဲ အရင်စမ်းမယ်</button>
     <div id="startNote">ကင်မရာ ပုံရိပ်က ဖုန်းထဲမှာပဲ အလုပ်လုပ်တယ်၊ ဘယ်ကိုမှ မပို့ဘူး။</div>
   </div>
@@ -212,7 +212,7 @@ let twoTimer = 0, merged = false, mergeAnim = 0, charge = 0;
 let burst = null, flash = 0;
 let particles = [], trailA = [], trailB = [];
 let lastHandAt = 0, handSeen = false;
-let facing = 'user', stream = null, hands = null, detecting = false;
+let facing = 'environment', stream = null, hands = null, detecting = false;
 let demoGesture = 'two';
 let pointer = { x: innerWidth/2, y: innerHeight*0.55 };
 let soundOn = true, audioCtx = null;
@@ -901,9 +901,9 @@ function loop(now){
   updateMagic(dt, now);
   render(now);
   requestAnimationFrame(loop);
-setTimeout(initHands, 600);   // warm up hand model while user reads start screen
 }
 requestAnimationFrame(loop);
+setTimeout(initHands, 600);   // warm up hand model while user reads start screen
 function fingerExtended(lm, tip, pip, mcp){
   const d = (a,b)=>Math.hypot(lm[a].x-lm[b].x, lm[a].y-lm[b].y);
   return d(tip, 0) > d(pip, 0) * 1.04 && d(tip, mcp) > d(pip, mcp) * 1.14;
@@ -981,9 +981,10 @@ async function startCamera(){
   try{
     if(stream) stream.getTracks().forEach(t=>t.stop());
     const tries = [
-      { facingMode:{ exact:'user' }, width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } },
-      { facingMode:{ exact:'user' } },
-      { facingMode:'user', width:{ ideal:1280 }, height:{ ideal:720 } }
+      { facingMode:{ exact:'environment' }, width:{ ideal:1920 }, height:{ ideal:1080 }, frameRate:{ ideal:30 } },
+      { facingMode:{ exact:'environment' }, width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } },
+      { facingMode:{ exact:'environment' } },
+      { facingMode:'environment' }
     ];
     let lastErr = null; stream = null;
     for(const v of tries){
@@ -999,7 +1000,7 @@ async function startCamera(){
       try{ await track.applyConstraints({ advanced:[{ focusMode:'continuous' }] }); }catch(e){}
     }
     const fm = track && track.getSettings ? track.getSettings().facingMode : '';
-    if(video.videoWidth) toast((fm === 'environment' ? 'နောက်ကင်မရာ ဖြစ်နေတယ် — ' : 'ရှေ့ကင်မရာ ')
+    if(video.videoWidth) toast((fm === 'user' ? 'ရှေ့ကင်မရာ ဖြစ်နေတယ် — ' : 'Main ကင်မရာ ')
       + video.videoWidth + '×' + video.videoHeight + ' ဖွင့်ပြီးပြီ');
   }catch(e){
     toast('ကင်မရာ ဖွင့်လို့မရဘူး — browser မှာ ကင်မရာ ခွင့်ပြုချက် ပေးပါ။ demo နဲ့လည်း စမ်းလို့ရတယ်');
